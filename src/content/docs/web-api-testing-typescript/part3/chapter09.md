@@ -1,5 +1,5 @@
 ---
-title: "第9章 コントラクトテスト（TypeScript 版）"
+title: '第9章 コントラクトテスト（TypeScript 版）'
 ---
 
 [第9章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part3/chapter09.md)に出てくる Java（Pact JVM、JUnit 5、Spring Boot、Maven）の例を、TypeScript に置き換えて解説します。
@@ -437,17 +437,17 @@ public class BookingMessageContractIT {
 TypeScript 版では、`PactV3` のインスタンスを作ります（`test/ch09/booking-message.consumer.test.ts` から抜粋）。
 
 ```ts
-import path from "node:path";
-import { PactV3 } from "@pact-foundation/pact";
-import { PORTS, startApi } from "#/platform.ts";
+import path from 'node:path'
+import { PactV3 } from '@pact-foundation/pact'
+import { PORTS, startApi } from '#/platform.ts'
 
 const provider = new PactV3({
-  consumer: "Booking API",
-  provider: "Message API",
+  consumer: 'Booking API',
+  provider: 'Message API',
   port: PORTS.message,
-  dir: path.resolve(import.meta.dirname, "../../pacts"),
-  logLevel: "warn",
-});
+  dir: path.resolve(import.meta.dirname, '../../pacts'),
+  logLevel: 'warn',
+})
 ```
 
 | Java                                     | TypeScript 版                               |
@@ -497,13 +497,13 @@ public RequestResponsePact createPact(PactDslWithProvider builder) {
 
 ```ts
 const message = {
-  name: "Mark Winteringham",
-  email: "test@example.com",
-  phone: "012456789156",
-  subject: "You have a new booking!",
+  name: 'Mark Winteringham',
+  email: 'test@example.com',
+  phone: '012456789156',
+  subject: 'You have a new booking!',
   description:
-    "You have a new booking from Mark Winteringham. They have booked a room for the following dates: 2021-01-01 to 2021-01-03",
-};
+    'You have a new booking from Mark Winteringham. They have booked a room for the following dates: 2021-01-01 to 2021-01-03',
+}
 ```
 
 - 本では `toString()` をオーバーライドして JSON 文字列に変換している。Pact JS ではオブジェクトをそのまま `body` に渡せるので、変換は要らない。
@@ -516,14 +516,14 @@ TypeScript 版の `builder` にあたる部分は次のとおりです（`test/c
 
 ```ts
 provider
-  .uponReceiving("Message")
+  .uponReceiving('Message')
   .withRequest({
-    method: "POST",
-    path: "/message/",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    path: '/message/',
+    headers: { 'Content-Type': 'application/json' },
     body: message,
   })
-  .willRespondWith({ status: 201 });
+  .willRespondWith({ status: 201 })
 ```
 
 | Pact JVM                        | Pact JS                                     | 設定する情報                      |
@@ -542,25 +542,25 @@ provider
 Pact JS の `MatchersV3` を使うと、値ではなく型や形式で一致させることもできます。
 
 ```ts
-import { MatchersV3 } from "@pact-foundation/pact";
+import { MatchersV3 } from '@pact-foundation/pact'
 
-const { like, regex } = MatchersV3;
+const { like, regex } = MatchersV3
 
 provider
-  .uponReceiving("Message")
+  .uponReceiving('Message')
   .withRequest({
-    method: "POST",
-    path: "/message/",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    path: '/message/',
+    headers: { 'Content-Type': 'application/json' },
     body: {
-      name: like("Mark Winteringham"),
-      email: regex(/^[^@]+@[^@]+$/, "test@example.com"),
-      phone: like("012456789156"),
-      subject: "You have a new booking!",
-      description: like("You have a new booking from Mark Winteringham."),
+      name: like('Mark Winteringham'),
+      email: regex(/^[^@]+@[^@]+$/, 'test@example.com'),
+      phone: like('012456789156'),
+      subject: 'You have a new booking!',
+      description: like('You have a new booking from Mark Winteringham.'),
     },
   })
-  .willRespondWith({ status: 201 });
+  .willRespondWith({ status: 201 })
 ```
 
 - `like` は「同じ型であればよい」、`regex` は「正規表現に一致すればよい」という意味になる。
@@ -591,26 +591,26 @@ TypeScript 版は次のとおりです（`test/ch09/booking-message.consumer.tes
 
 ```ts
 await provider.executeTest(async () => {
-  const booking = await startApi(PORTS.booking);
+  const booking = await startApi(PORTS.booking)
   try {
     const payload: Booking = {
       roomid: 1,
-      firstname: "Mark",
-      lastname: "Winteringham",
+      firstname: 'Mark',
+      lastname: 'Winteringham',
       depositpaid: true,
       bookingdates: { checkin: localDate(2021, 1, 1), checkout: localDate(2021, 1, 3) },
-      additionalneeds: "Breakfast",
-      email: "test@example.com",
-      phone: "012456789156",
-    };
+      additionalneeds: 'Breakfast',
+      email: 'test@example.com',
+      phone: '012456789156',
+    }
 
-    const response = await new BookingApi(booking.url).postBooking(payload);
+    const response = await new BookingApi(booking.url).postBooking(payload)
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(201)
   } finally {
-    await booking.close();
+    await booking.close()
   }
-});
+})
 ```
 
 - `executeTest` は、Pact のモックサーバー（message API の代わり）を起動してから関数を呼ぶ。関数が終わると、モックが期待どおりのリクエストを受け取ったかを確かめる。
@@ -758,18 +758,18 @@ TypeScript 版では、Spring Boot のアノテーションの代わりに `befo
 次のコードは `test/ch09/message-booking.provider.test.ts` からの抜粋です。
 
 ```ts
-let message: Running;
+let message: Running
 
 beforeAll(async () => {
-  message = await startApi(PORTS.message);
-});
+  message = await startApi(PORTS.message)
+})
 
 afterAll(async () => {
-  await message.close();
-});
+  await message.close()
+})
 
-const brokerUrl = process.env.PACT_BROKER_BASE_URL;
-const brokerToken = process.env.PACT_BROKER_TOKEN;
+const brokerUrl = process.env.PACT_BROKER_BASE_URL
+const brokerToken = process.env.PACT_BROKER_TOKEN
 ```
 
 `@Provider` と `@PactBroker` は、`Verifier` のオプションになります。
@@ -819,28 +819,28 @@ void pactVerificationTestTemplate(PactVerificationContext context) {
 TypeScript 版は次のとおりです（`test/ch09/message-booking.provider.test.ts` から抜粋）。
 
 ```ts
-describe("MessageBookingVerifyIT", () => {
-  test("pactVerificationTestTemplate", async () => {
+describe('MessageBookingVerifyIT', () => {
+  test('pactVerificationTestTemplate', async () => {
     const verification = new Verifier({
-      provider: "Message API",
+      provider: 'Message API',
       providerBaseUrl: message.url,
       ...(brokerUrl && brokerToken
         ? {
             pactBrokerUrl: brokerUrl,
             pactBrokerToken: brokerToken,
             publishVerificationResult: true,
-            providerVersion: process.env.PROVIDER_VERSION ?? "1.0.0",
+            providerVersion: process.env.PROVIDER_VERSION ?? '1.0.0',
           }
         : {
             pactUrls: [
-              path.resolve(import.meta.dirname, "../../pacts/Booking API-Message API.json"),
+              path.resolve(import.meta.dirname, '../../pacts/Booking API-Message API.json'),
             ],
           }),
-      logLevel: "warn",
-    }).verifyProvider();
-    await expect(verification).resolves.not.toThrow();
-  });
-});
+      logLevel: 'warn',
+    }).verifyProvider()
+    await expect(verification).resolves.not.toThrow()
+  })
+})
 ```
 
 - `@TestTemplate` はインタラクションごとに JUnit のテストを動的に作る。`verifyProvider()` は、1回の呼び出しですべてのインタラクションを検証する。
@@ -867,14 +867,14 @@ TypeScript 版では、`willRespondWith` の `status` を変えます。
 
 ```ts
 provider
-  .uponReceiving("Message")
+  .uponReceiving('Message')
   .withRequest({
-    method: "POST",
-    path: "/message/",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    path: '/message/',
+    headers: { 'Content-Type': 'application/json' },
     body: message,
   })
-  .willRespondWith({ status: 200 });
+  .willRespondWith({ status: 200 })
 ```
 
 `pnpm test:ch09:consumer` を実行すると、コンシューマテストは合格します。
@@ -949,28 +949,28 @@ message API のハンドラは、検証済みの本文をユースケースに�
 次のスクリプトは、Pact ファイルの各インタラクションを `postMessageRoute` と比べます（一時ディレクトリに置いて実行したもの）。
 
 ```ts
-import { readFileSync } from "node:fs";
-import { MessageSchema, postMessageRoute } from "#/routes";
+import { readFileSync } from 'node:fs'
+import { MessageSchema, postMessageRoute } from '#/routes'
 
 type Interaction = {
-  description: string;
-  request: { method: string; path: string; body: unknown };
-  response: { status: number };
-};
-const pact = JSON.parse(readFileSync(process.argv[2] ?? "", "utf8")) as {
-  interactions: Interaction[];
-};
+  description: string
+  request: { method: string; path: string; body: unknown }
+  response: { status: number }
+}
+const pact = JSON.parse(readFileSync(process.argv[2] ?? '', 'utf8')) as {
+  interactions: Interaction[]
+}
 
 for (const { description, request, response } of pact.interactions) {
-  console.log(`interaction: ${description}`);
-  console.log(`  method: ${request.method} / route: ${postMessageRoute.method.toUpperCase()}`);
-  console.log(`  path:   ${request.path} / route: ${postMessageRoute.path}`);
-  const parsed = MessageSchema.safeParse(request.body);
-  console.log(`  body:   ${parsed.success ? "MessageSchema に合う" : parsed.error.message}`);
-  const declared = Object.keys(postMessageRoute.responses);
+  console.log(`interaction: ${description}`)
+  console.log(`  method: ${request.method} / route: ${postMessageRoute.method.toUpperCase()}`)
+  console.log(`  path:   ${request.path} / route: ${postMessageRoute.path}`)
+  const parsed = MessageSchema.safeParse(request.body)
+  console.log(`  body:   ${parsed.success ? 'MessageSchema に合う' : parsed.error.message}`)
+  const declared = Object.keys(postMessageRoute.responses)
   console.log(
-    `  status: ${response.status} / route: ${declared.join(", ")} → ${declared.includes(String(response.status)) ? "宣言あり" : "宣言なし"}`,
-  );
+    `  status: ${response.status} / route: ${declared.join(', ')} → ${declared.includes(String(response.status)) ? '宣言あり' : '宣言なし'}`,
+  )
 }
 ```
 

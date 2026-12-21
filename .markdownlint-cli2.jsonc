@@ -1,0 +1,10 @@
+{
+  // サイトの Markdown: 本の要約、トップページ、README。
+  "config": {
+    "default": true,
+    // 行の長さと表の形は oxfmt が決める。
+    "MD013": false,
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**", "dist/**", ".astro/**"],
+}

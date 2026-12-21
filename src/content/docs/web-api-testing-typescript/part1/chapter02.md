@@ -1,5 +1,5 @@
 ---
-title: "第2章 テストの出発点（TypeScript 版）"
+title: '第2章 テストの出発点（TypeScript 版）'
 ---
 
 [第2章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part1/chapter02.md)に出てくる例を、TypeScript 版の restful-booker-platform に置き換えて説明します。
@@ -402,21 +402,21 @@ Postman の代わりに、`fetch` で1行ずつ書き換えて送るスクリプ
 最後にログインして、レスポンスの Cookie を調べます。
 
 ```ts
-const base = "http://localhost:3000";
+const base = 'http://localhost:3000'
 
 const show = async (label: string, response: Response) =>
-  console.info(label, response.status, response.headers.get("allow"), await response.text());
+  console.info(label, response.status, response.headers.get('allow'), await response.text())
 
-await show("GET summary", await fetch(`${base}/booking/summary?roomid=1`));
-await show("GET summary roomid=2", await fetch(`${base}/booking/summary?roomid=2`));
-await show("OPTIONS /booking/", await fetch(`${base}/booking/`, { method: "OPTIONS" }));
+await show('GET summary', await fetch(`${base}/booking/summary?roomid=1`))
+await show('GET summary roomid=2', await fetch(`${base}/booking/summary?roomid=2`))
+await show('OPTIONS /booking/', await fetch(`${base}/booking/`, { method: 'OPTIONS' }))
 
 const login = await fetch(`${base}/auth/login`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ username: "admin", password: "password" }),
-});
-console.info(login.status, login.headers.getSetCookie());
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ username: 'admin', password: 'password' }),
+})
+console.info(login.status, login.headers.getSetCookie())
 ```
 
 実行結果は次のとおりです。
@@ -447,38 +447,38 @@ TypeScript 版で使えるメソッドを知るには、アプリが公開して
 ドキュメントの JSON は、型アサーションではなく zod の `parse` で読みます。
 
 ```ts
-import { Hono } from "hono";
-import * as z from "zod";
+import { Hono } from 'hono'
+import * as z from 'zod'
 
-import app from "#/index.ts";
+import app from '#/index.ts'
 
 const OpenApiPaths = z
   .object({
     paths: z
       .record(z.string(), z.record(z.string(), z.unknown()).readonly())
       .readonly()
-      .meta({ description: "パスごとの操作", example: { "/booking/{id}": { delete: {} } } }),
+      .meta({ description: 'パスごとの操作', example: { '/booking/{id}': { delete: {} } } }),
   })
   .readonly()
   .meta({
-    description: "OpenAPI ドキュメントのうち paths",
-    example: { paths: { "/booking/{id}": { delete: {} } } },
-  });
+    description: 'OpenAPI ドキュメントのうち paths',
+    example: { paths: { '/booking/{id}': { delete: {} } } },
+  })
 
 const allowOf = async (path: string) => {
-  const doc = OpenApiPaths.parse(await (await app.request("/doc")).json());
+  const doc = OpenApiPaths.parse(await (await app.request('/doc')).json())
   const template = Object.keys(doc.paths).find((p) =>
-    new RegExp(`^${p.replaceAll(/\{[^}]+\}/g, "[^/]+")}/?$`).test(path),
-  );
-  return template ? Object.keys(doc.paths[template] ?? {}).map((m) => m.toUpperCase()) : undefined;
-};
+    new RegExp(`^${p.replaceAll(/\{[^}]+\}/g, '[^/]+')}/?$`).test(path),
+  )
+  return template ? Object.keys(doc.paths[template] ?? {}).map((m) => m.toUpperCase()) : undefined
+}
 
 export const explorer = new Hono()
-  .options("*", async (c) => {
-    const allow = await allowOf(c.req.path);
-    return allow ? c.body(null, 204, { Allow: allow.join(", ") }) : c.notFound();
+  .options('*', async (c) => {
+    const allow = await allowOf(c.req.path)
+    return allow ? c.body(null, 204, { Allow: allow.join(', ') }) : c.notFound()
   })
-  .all("*", (c) => app.fetch(c.req.raw));
+  .all('*', (c) => app.fetch(c.req.raw))
 ```
 
 `explorer.request('/booking/1', { method: 'OPTIONS' })` には `204` と `Allow: DELETE` が返ります。
@@ -515,22 +515,22 @@ Content-Type: application/json
 `pnpm dev` の代わりに、`node log-traffic.ts` で起動します。
 
 ```ts
-import { Hono } from "hono";
-import { logger } from "hono/logger";
+import { Hono } from 'hono'
+import { logger } from 'hono/logger'
 
-import app from "#/index.ts";
-import { PORTS, start } from "#/platform.ts";
+import app from '#/index.ts'
+import { PORTS, start } from '#/platform.ts'
 
 const withLog = (name: string) =>
   new Hono()
     .use(logger((line) => console.info(`[${name}] ${line}`)))
-    .all("*", (c) => app.fetch(c.req.raw));
+    .all('*', (c) => app.fetch(c.req.raw))
 
 await Promise.all([
-  start(withLog("booking"), PORTS.booking),
-  start(withLog("auth"), PORTS.auth),
-  start(withLog("message"), PORTS.message),
-]);
+  start(withLog('booking'), PORTS.booking),
+  start(withLog('auth'), PORTS.auth),
+  start(withLog('message'), PORTS.message),
+])
 ```
 
 ログインしてから `DELETE /booking/1` を送り、続けて連絡先つきの `POST /booking/` を送ると、次のように表示されます。
@@ -943,9 +943,9 @@ export function deleteBooking(input: z.infer<typeof DeleteBookingInput>) {
 Swagger UI で見たい場合は、`@hono/swagger-ui` を追加します（このリポジトリには入っていないので、`pnpm add @hono/swagger-ui` が必要です）。
 
 ```ts
-import { swaggerUI } from "@hono/swagger-ui";
+import { swaggerUI } from '@hono/swagger-ui'
 
-app.get("/swagger-ui", swaggerUI({ url: "/doc" }));
+app.get('/swagger-ui', swaggerUI({ url: '/doc' }))
 ```
 
 ポイントは次のとおりです。

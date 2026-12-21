@@ -1,5 +1,5 @@
 ---
-title: "第5章 API の探索テスト（TypeScript 版）"
+title: '第5章 API の探索テスト（TypeScript 版）'
 ---
 
 [第5章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part2/chapter05.md)に出てくる例を、TypeScript 版の restful-booker-platform で試します。
@@ -105,26 +105,26 @@ export const BookingSummaryItemListSchema = z
 イギリスとアメリカの有効な電話番号を、1つずつ送るように設計します。
 
 ```ts
-import app from "#/index.ts";
+import app from '#/index.ts'
 
 const book = (phone: string) =>
-  app.request("/booking/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  app.request('/booking/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       roomid: 1,
-      firstname: "Mark",
-      lastname: "Winteringham",
+      firstname: 'Mark',
+      lastname: 'Winteringham',
       depositpaid: true,
-      bookingdates: { checkin: "2022-12-01", checkout: "2022-12-04" },
-      email: "test@example.com",
+      bookingdates: { checkin: '2022-12-01', checkout: '2022-12-04' },
+      email: 'test@example.com',
       phone,
     }),
-  });
+  })
 
-for (const phone of ["01234567890", "2025550123", "+1 202-555-0123"]) {
-  const response = await book(phone);
-  console.info(phone, response.status, await response.text());
+for (const phone of ['01234567890', '2025550123', '+1 202-555-0123']) {
+  const response = await book(phone)
+  console.info(phone, response.status, await response.text())
 }
 ```
 
@@ -210,39 +210,39 @@ export const BookingDatesSchema = z
 正しいペイロードの `base` は、生成されたスキーマ `BookingSchema`（`src/routes/index.ts`）の `parse` で作ります。
 
 ```ts
-import app from "#/index.ts";
-import { BookingSchema } from "#/routes";
+import app from '#/index.ts'
+import { BookingSchema } from '#/routes'
 
 const charter =
-  "部屋の予約を探索する。異なるデータセットを使って、予約が失敗したりエラー状態になったりする原因となるイシューを発見するために。";
-console.info(charter);
+  '部屋の予約を探索する。異なるデータセットを使って、予約が失敗したりエラー状態になったりする原因となるイシューを発見するために。'
+console.info(charter)
 
 const base = BookingSchema.parse({
   roomid: 1,
-  firstname: "Mark",
-  lastname: "Winteringham",
+  firstname: 'Mark',
+  lastname: 'Winteringham',
   depositpaid: true,
-  bookingdates: { checkin: "2022-12-01", checkout: "2022-12-04" },
-});
+  bookingdates: { checkin: '2022-12-01', checkout: '2022-12-04' },
+})
 
 const ideas: Record<string, unknown> = {
-  うるう年: "2020-02-29",
-  "別フォーマット（01/01/2000）": "01/01/2000",
-  "別フォーマット（2000-30-12）": "2000-30-12",
-  "存在しない日付（2月30日）": "2021-02-30",
+  うるう年: '2020-02-29',
+  '別フォーマット（01/01/2000）': '01/01/2000',
+  '別フォーマット（2000-30-12）': '2000-30-12',
+  '存在しない日付（2月30日）': '2021-02-30',
   null: null,
   整数: 20200101,
-  文字列: "tomorrow",
+  文字列: 'tomorrow',
   削除済み: undefined,
-};
+}
 
 for (const [idea, checkin] of Object.entries(ideas)) {
-  const response = await app.request("/booking/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  const response = await app.request('/booking/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...base, bookingdates: { ...base.bookingdates, checkin } }),
-  });
-  console.info(idea, response.status, await response.text());
+  })
+  console.info(idea, response.status, await response.text())
 }
 ```
 
@@ -293,14 +293,14 @@ TypeSpec では、すべてのエラーの本文を `ErrorBody`（`{ "errors": [
 しかし「400 には必ず JSON のエラーメッセージがつく」というオラクルで探索すると、例外が見つかります（`explore/broken-json.ts`）。
 
 ```ts
-import app from "#/index.ts";
+import app from '#/index.ts'
 
-const response = await app.request("/booking/", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
+const response = await app.request('/booking/', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
   body: '{"firstname":',
-});
-console.info(response.status, response.headers.get("content-type"), await response.text());
+})
+console.info(response.status, response.headers.get('content-type'), await response.text())
 ```
 
 ```text
@@ -314,25 +314,25 @@ console.info(response.status, response.headers.get("content-type"), await respon
 Zod の検証より前に起きるエラー（壊れた JSON など）も、`{ errors: [...] }` にします。
 
 ```ts
-import { HTTPException } from "hono/http-exception";
+import { HTTPException } from 'hono/http-exception'
 
-import app from "#/index.ts";
+import app from '#/index.ts'
 
 app.onError((error, c) => {
   if (error instanceof HTTPException) {
-    return c.json({ errors: [error.message] }, error.status);
+    return c.json({ errors: [error.message] }, error.status)
   }
-  return c.json({ errors: ["Internal Server Error"] }, 500);
-});
+  return c.json({ errors: ['Internal Server Error'] }, 500)
+})
 
-const broken = await app.request("/booking/", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
+const broken = await app.request('/booking/', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
   body: '{"firstname":',
-});
-console.info("壊れた JSON       →", broken.status, await broken.text());
-const noType = await app.request("/booking/", { method: "POST", body: "{}" });
-console.info("Content-Type なし →", noType.status, await noType.text());
+})
+console.info('壊れた JSON       →', broken.status, await broken.text())
+const noType = await app.request('/booking/', { method: 'POST', body: '{}' })
+console.info('Content-Type なし →', noType.status, await noType.text())
 ```
 
 `app.onError` は、読み込んだアプリそのものにエラーハンドラーを登録します。
@@ -578,11 +578,11 @@ export function isMessageAccepted(input: z.infer<typeof IsMessageAcceptedInput>)
 Method のアイデアは、メソッドを変えながら同じパスに送ります（`explore/methods.ts`）。
 
 ```ts
-import app from "#/index.ts";
+import app from '#/index.ts'
 
-for (const method of ["GET", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"]) {
-  const response = await app.request("/booking/", { method });
-  console.info(method, response.status, response.headers.get("allow"));
+for (const method of ['GET', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']) {
+  const response = await app.request('/booking/', { method })
+  console.info(method, response.status, response.headers.get('allow'))
 }
 ```
 
@@ -617,35 +617,35 @@ Collection Runner の代わりに、CSV を読んでループで送るスクリ�
 1行ずつ `roomid` と `phone` に値を注入して送ります。
 
 ```ts
-import { readFile } from "node:fs/promises";
+import { readFile } from 'node:fs/promises'
 
-import app from "#/index.ts";
+import app from '#/index.ts'
 
-const csv = await readFile(new URL("./phone-numbers.csv", import.meta.url), "utf8");
+const csv = await readFile(new URL('./phone-numbers.csv', import.meta.url), 'utf8')
 const rows = csv
   .trim()
-  .split("\n")
+  .split('\n')
   .slice(1)
   .map((line) => {
-    const [id = "", country = "", , , example = ""] = line.split(",");
-    return { id: Number(id), country, example };
-  });
+    const [id = '', country = '', , , example = ''] = line.split(',')
+    return { id: Number(id), country, example }
+  })
 
 for (const { id, country, example } of rows) {
-  const response = await app.request("/booking/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  const response = await app.request('/booking/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      bookingdates: { checkin: "2022-12-01", checkout: "2022-12-04" },
+      bookingdates: { checkin: '2022-12-01', checkout: '2022-12-04' },
       depositpaid: true,
-      firstname: "Mark",
-      lastname: "Winteringham",
+      firstname: 'Mark',
+      lastname: 'Winteringham',
       roomid: id,
       phone: example,
-      email: "test@test.com",
+      email: 'test@test.com',
     }),
-  });
-  console.info(country, example, response.status);
+  })
+  console.info(country, example, response.status)
 }
 ```
 
@@ -762,20 +762,20 @@ WireMock と同じく、モックを別のサーバーとして起動して、`c
 `PUT /__admin/stub` で `stub()` を呼び、`GET /__admin/received` で `received` を返します。
 
 ```ts
-import { PORTS, start } from "#/platform.ts";
-import { createMessageMock, type MessageMockStubs } from "../test/mocks/message-mock.ts";
+import { PORTS, start } from '#/platform.ts'
+import { createMessageMock, type MessageMockStubs } from '../test/mocks/message-mock.ts'
 
-const messageMock = createMessageMock();
+const messageMock = createMessageMock()
 
 messageMock.app
-  .put("/__admin/stub", async (c) => {
-    messageMock.stub(await c.req.json<Partial<MessageMockStubs>>());
-    return c.body(null, 204);
+  .put('/__admin/stub', async (c) => {
+    messageMock.stub(await c.req.json<Partial<MessageMockStubs>>())
+    return c.body(null, 204)
   })
-  .get("/__admin/received", (c) => c.json(messageMock.received));
+  .get('/__admin/received', (c) => c.json(messageMock.received))
 
-const { url } = await start(messageMock.app, PORTS.message);
-console.info(`message API のモック: ${url}`);
+const { url } = await start(messageMock.app, PORTS.message)
+console.info(`message API のモック: ${url}`)
 ```
 
 起動して、`curl` でリクエストを送った実際の結果は次のとおりです（`Date` などのヘッダーは省略）。
@@ -841,58 +841,58 @@ booking API は `/message/` と末尾スラッシュつきで呼ぶので、包�
 最後に、`network.use(...)` で横取りの仕方を接続エラー（`HttpResponse.error()`）に差し替え、message API が止まった状態を作ります。
 
 ```ts
-import { Hono } from "hono";
-import { logger } from "hono/logger";
-import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
+import { Hono } from 'hono'
+import { logger } from 'hono/logger'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
 
-import app from "#/index.ts";
-import { BookingSummarySchema } from "#/routes";
-import { createMessageMock } from "../test/mocks/message-mock.ts";
+import app from '#/index.ts'
+import { BookingSummarySchema } from '#/routes'
+import { createMessageMock } from '../test/mocks/message-mock.ts'
 
-const messageMock = createMessageMock();
+const messageMock = createMessageMock()
 
 const mockWithLog = new Hono({ strict: false })
   .use(logger((line) => console.info(`  [message mock] ${line}`)))
-  .route("/", messageMock.app);
+  .route('/', messageMock.app)
 
 const network = setupServer(
-  http.all("http://localhost:3006/*", ({ request }) => mockWithLog.fetch(request)),
-);
-network.listen();
+  http.all('http://localhost:3006/*', ({ request }) => mockWithLog.fetch(request)),
+)
+network.listen()
 
 const payload = {
   roomid: 1,
-  firstname: "Mark",
-  lastname: "Winteringham",
+  firstname: 'Mark',
+  lastname: 'Winteringham',
   depositpaid: true,
-  bookingdates: { checkin: "2022-12-01", checkout: "2022-12-04" },
-  email: "test@example.com",
-  phone: "01234567890",
-};
+  bookingdates: { checkin: '2022-12-01', checkout: '2022-12-04' },
+  email: 'test@example.com',
+  phone: '01234567890',
+}
 
 const book = async (label: string) => {
-  const response = await app.request("/booking/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+  const response = await app.request('/booking/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-  });
-  const summary = await app.request("/booking/summary?roomid=1");
-  const { bookings } = BookingSummarySchema.parse(await summary.json());
+  })
+  const summary = await app.request('/booking/summary?roomid=1')
+  const { bookings } = BookingSummarySchema.parse(await summary.json())
   console.info(
     `${label} → booking API: ${response.status}` +
       `（保存済みの予約: ${bookings.length} 件、モックが受け取った通知: ${messageMock.received.length} 件）`,
-  );
-};
+  )
+}
 
-await book("message API: 201");
-messageMock.stub({ status: 400 });
-await book("message API: 400");
+await book('message API: 201')
+messageMock.stub({ status: 400 })
+await book('message API: 400')
 
-network.use(http.all("http://localhost:3006/*", () => HttpResponse.error()));
-await book("message API: 停止");
+network.use(http.all('http://localhost:3006/*', () => HttpResponse.error()))
+await book('message API: 停止')
 
-network.close();
+network.close()
 ```
 
 実行結果は次のとおりです（接続エラーの警告の詳細は省略）。
@@ -1069,19 +1069,19 @@ hono-takibi には、TypeSpec から faker で応答を作るモックサーバ�
 `GET /booking/summary` の `roomid` を変えて送ります（`explore/roomid.ts`）。
 
 ```ts
-import app from "#/index.ts";
+import app from '#/index.ts'
 
 for (const query of [
-  "roomid=1",
-  "roomid=abc",
-  "roomid=",
-  "roomid=-1",
-  "roomid=1.5",
-  "roomid=99999999999",
-  "",
+  'roomid=1',
+  'roomid=abc',
+  'roomid=',
+  'roomid=-1',
+  'roomid=1.5',
+  'roomid=99999999999',
+  '',
 ]) {
-  const response = await app.request(`/booking/summary?${query}`);
-  console.info(query, response.status, await response.text());
+  const response = await app.request(`/booking/summary?${query}`)
+  console.info(query, response.status, await response.text())
 }
 ```
 

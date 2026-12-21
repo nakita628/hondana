@@ -1,6 +1,6 @@
-import { defineConfig } from 'astro/config';
-import starlight from '@astrojs/starlight';
-import mermaid from 'astro-mermaid';
+import starlight from '@astrojs/starlight'
+import mermaid from 'astro-mermaid'
+import { defineConfig } from 'astro/config'
 
 export default defineConfig({
   site: 'https://nakita628.github.io',
@@ -9,7 +9,7 @@ export default defineConfig({
   integrations: [
     mermaid(),
     starlight({
-      title: 'hondana',
+      title: 'Hondana',
       locales: {
         root: { label: '日本語', lang: 'ja' },
       },
@@ -18,7 +18,11 @@ export default defineConfig({
           label: 'Web API の設計',
           items: [
             'web-api-design',
-            { label: '第1部', collapsed: true, items: [{ autogenerate: { directory: 'web-api-design/part1' } }] },
+            {
+              label: '第1部',
+              collapsed: true,
+              items: [{ autogenerate: { directory: 'web-api-design/part1' } }],
+            },
             {
               label: '第2部 ユーザブルな API の設計',
               collapsed: true,
@@ -55,4 +59,4 @@ export default defineConfig({
       ],
     }),
   ],
-});
+})

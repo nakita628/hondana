@@ -1,5 +1,5 @@
 ---
-title: "第12章 本番環境でのテスト（TypeScript 版）"
+title: '第12章 本番環境でのテスト（TypeScript 版）'
 ---
 
 [第12章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part3/chapter12.md)に出てくる例を、TypeScript で書き直したものです。
@@ -77,24 +77,24 @@ SLO と SLA を TypeScript の定数（`as const`）にしておくと、アラ�
 
 ```ts
 export const AVAILABILITY_SLO = {
-  name: "availability",
+  name: 'availability',
   objective: 0.99,
   windowMs: 24 * 60 * 60 * 1000,
-} as const;
+} as const
 
 export const AVAILABILITY_SLA = {
   objective: 0.95,
   windowMs: 30 * 24 * 60 * 60 * 1000,
   penaltyUsd: 1000,
-} as const;
+} as const
 
-export const GOOD_LATENCY_MS = 5000 as const;
+export const GOOD_LATENCY_MS = 5000 as const
 
-export const VARIANTS = ["A", "B"] as const;
+export const VARIANTS = ['A', 'B'] as const
 
-export const PAGE_SIZE = 10 as const;
+export const PAGE_SIZE = 10 as const
 
-export const ROOM_COUNT = 25 as const;
+export const ROOM_COUNT = 25 as const
 ```
 
 | 定数               | 意味                                                                         |
@@ -127,20 +127,20 @@ export const ROOM_COUNT = 25 as const;
 今の時刻も `now` として入力で受け取るので、`makeSliReport` は純粋関数のままです。
 
 ```ts
-import * as z from "zod";
+import * as z from 'zod'
 
-import { AVAILABILITY_SLA, AVAILABILITY_SLO, GOOD_LATENCY_MS } from "#/constants";
+import { AVAILABILITY_SLA, AVAILABILITY_SLO, GOOD_LATENCY_MS } from '#/constants'
 
 export const IsGoodRequestInput = z
   .object({
-    status_code: z.int().min(100).max(599).meta({ description: "ステータスコード", example: 200 }),
-    duration_ms: z.number().min(0).meta({ description: "処理時間（ミリ秒）", example: 1.7 }),
+    status_code: z.int().min(100).max(599).meta({ description: 'ステータスコード', example: 200 }),
+    duration_ms: z.number().min(0).meta({ description: '処理時間（ミリ秒）', example: 1.7 }),
   })
   .readonly()
   .meta({
-    description: "良いリクエストかを判定する入力",
+    description: '良いリクエストかを判定する入力',
     example: { status_code: 200, duration_ms: 1.7 },
-  });
+  })
 
 /**
  * SLI の「良いリクエスト」かを判定する（第12章）。5秒を超えた応答も失敗と数える。
@@ -153,7 +153,7 @@ export const IsGoodRequestInput = z
  * isGoodRequest({ status_code: 200, duration_ms: 20000 }) // false
  */
 export function isGoodRequest(input: z.infer<typeof IsGoodRequestInput>) {
-  return input.status_code < 500 && input.duration_ms <= GOOD_LATENCY_MS;
+  return input.status_code < 500 && input.duration_ms <= GOOD_LATENCY_MS
 }
 
 export const MakeSliReportInput = z
@@ -163,27 +163,27 @@ export const MakeSliReportInput = z
         z
           .object({
             timestamp: z.iso.datetime().meta({
-              description: "リクエストを処理し終えた時刻",
-              example: "2026-11-12T12:00:00.000Z",
+              description: 'リクエストを処理し終えた時刻',
+              example: '2026-11-12T12:00:00.000Z',
             }),
             status_code: z
               .int()
               .min(100)
               .max(599)
-              .meta({ description: "ステータスコード", example: 200 }),
+              .meta({ description: 'ステータスコード', example: 200 }),
             duration_ms: z
               .number()
               .min(0)
-              .meta({ description: "処理時間（ミリ秒）", example: 1.7 }),
+              .meta({ description: '処理時間（ミリ秒）', example: 1.7 }),
             synthetic: z
               .boolean()
-              .meta({ description: "合成ユーザーのリクエストか", example: false }),
+              .meta({ description: '合成ユーザーのリクエストか', example: false }),
           })
           .readonly()
           .meta({
-            description: "イベントのうち、SLI の計算に使う項目",
+            description: 'イベントのうち、SLI の計算に使う項目',
             example: {
-              timestamp: "2026-11-12T12:00:00.000Z",
+              timestamp: '2026-11-12T12:00:00.000Z',
               status_code: 200,
               duration_ms: 1.7,
               synthetic: false,
@@ -192,25 +192,25 @@ export const MakeSliReportInput = z
       )
       .readonly()
       .meta({
-        description: "イベントの一覧",
+        description: 'イベントの一覧',
         example: [
           {
-            timestamp: "2026-11-12T12:00:00.000Z",
+            timestamp: '2026-11-12T12:00:00.000Z',
             status_code: 200,
             duration_ms: 1.7,
             synthetic: false,
           },
         ],
       }),
-    now: z.int().min(0).meta({ description: "今の時刻（エポックミリ秒）", example: 1794484800000 }),
+    now: z.int().min(0).meta({ description: '今の時刻（エポックミリ秒）', example: 1794484800000 }),
   })
   .readonly()
   .meta({
-    description: "SLI とエラーバジェットを求める入力",
+    description: 'SLI とエラーバジェットを求める入力',
     example: {
       events: [
         {
-          timestamp: "2026-11-12T12:00:00.000Z",
+          timestamp: '2026-11-12T12:00:00.000Z',
           status_code: 200,
           duration_ms: 1.7,
           synthetic: false,
@@ -218,7 +218,7 @@ export const MakeSliReportInput = z
       ],
       now: 1794484800000,
     },
-  });
+  })
 
 /**
  * SLO の期間（直近24時間）の実ユーザーのイベントから、SLI とエラーバジェットを求める（第12章）。
@@ -234,10 +234,10 @@ export function makeSliReport(input: z.infer<typeof MakeSliReportInput>) {
   const inWindow = input.events.filter(
     (event) =>
       !event.synthetic && input.now - Date.parse(event.timestamp) <= AVAILABILITY_SLO.windowMs,
-  );
-  const good = inWindow.filter((event) => isGoodRequest(event)).length;
-  const sli = inWindow.length === 0 ? 1 : good / inWindow.length;
-  const allowedBad = inWindow.length * (1 - AVAILABILITY_SLO.objective);
+  )
+  const good = inWindow.filter((event) => isGoodRequest(event)).length
+  const sli = inWindow.length === 0 ? 1 : good / inWindow.length
+  const allowedBad = inWindow.length * (1 - AVAILABILITY_SLO.objective)
   return {
     total: inWindow.length,
     sli,
@@ -245,7 +245,7 @@ export function makeSliReport(input: z.infer<typeof MakeSliReportInput>) {
     meetsSlo: sli >= AVAILABILITY_SLO.objective,
     meetsSla: sli >= AVAILABILITY_SLA.objective,
     errorBudgetRemaining: allowedBad === 0 ? 1 : 1 - (inWindow.length - good) / allowedBad,
-  } as const;
+  } as const
 }
 ```
 
@@ -265,16 +265,16 @@ export function makeSliReport(input: z.infer<typeof MakeSliReportInput>) {
  * @returns 今の時刻（エポックミリ秒）
  */
 export function currentTime(input: z.infer<typeof CurrentTimeInput>) {
-  void input;
-  return Date.now();
+  void input
+  return Date.now()
 }
 ````
 
 ````ts
-import * as z from "zod";
+import * as z from 'zod'
 
-import * as ObservabilityDomain from "#/domain";
-import * as ObservabilityService from "#/services";
+import * as ObservabilityDomain from '#/domain'
+import * as ObservabilityService from '#/services'
 
 export const ReadSliReportInput = z
   .object({
@@ -283,27 +283,27 @@ export const ReadSliReportInput = z
         z
           .object({
             timestamp: z.iso.datetime().meta({
-              description: "リクエストを処理し終えた時刻",
-              example: "2026-11-12T12:00:00.000Z",
+              description: 'リクエストを処理し終えた時刻',
+              example: '2026-11-12T12:00:00.000Z',
             }),
             status_code: z
               .int()
               .min(100)
               .max(599)
-              .meta({ description: "ステータスコード", example: 200 }),
+              .meta({ description: 'ステータスコード', example: 200 }),
             duration_ms: z
               .number()
               .min(0)
-              .meta({ description: "処理時間（ミリ秒）", example: 1.7 }),
+              .meta({ description: '処理時間（ミリ秒）', example: 1.7 }),
             synthetic: z
               .boolean()
-              .meta({ description: "合成ユーザーのリクエストか", example: false }),
+              .meta({ description: '合成ユーザーのリクエストか', example: false }),
           })
           .readonly()
           .meta({
-            description: "イベントのうち、SLI の計算に使う項目",
+            description: 'イベントのうち、SLI の計算に使う項目',
             example: {
-              timestamp: "2026-11-12T12:00:00.000Z",
+              timestamp: '2026-11-12T12:00:00.000Z',
               status_code: 200,
               duration_ms: 1.7,
               synthetic: false,
@@ -312,10 +312,10 @@ export const ReadSliReportInput = z
       )
       .readonly()
       .meta({
-        description: "ログ基盤などから集めたイベントの一覧",
+        description: 'ログ基盤などから集めたイベントの一覧',
         example: [
           {
-            timestamp: "2026-11-12T12:00:00.000Z",
+            timestamp: '2026-11-12T12:00:00.000Z',
             status_code: 200,
             duration_ms: 1.7,
             synthetic: false,
@@ -325,18 +325,18 @@ export const ReadSliReportInput = z
   })
   .readonly()
   .meta({
-    description: "今の時点の SLI とエラーバジェットを読む入力",
+    description: '今の時点の SLI とエラーバジェットを読む入力',
     example: {
       events: [
         {
-          timestamp: "2026-11-12T12:00:00.000Z",
+          timestamp: '2026-11-12T12:00:00.000Z',
           status_code: 200,
           duration_ms: 1.7,
           synthetic: false,
         },
       ],
     },
-  });
+  })
 
 /**
  * 今の時点の SLI とエラーバジェットを、イベントから求める（第12章）。
@@ -359,48 +359,48 @@ export function readSliReport(input: z.infer<typeof ReadSliReportInput>) {
   return ObservabilityDomain.makeSliReport({
     events: input.events,
     now: ObservabilityService.currentTime({}),
-  });
+  })
 }
 ````
 
 domain の関数は、`MakeSliReportInput.parse(...)` で作った値を渡すだけで確かめられます（`src/domain/observability.test.ts`）。
 
 ```ts
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from 'vitest'
 
-import { MakeSliReportInput, makeSliReport } from "./observability.ts";
+import { MakeSliReportInput, makeSliReport } from './observability.ts'
 
-const now = Date.parse("2026-11-12T12:00:00.000Z");
+const now = Date.parse('2026-11-12T12:00:00.000Z')
 
 const event = (status_code: number, overrides: Record<string, unknown> = {}) => ({
-  timestamp: "2026-11-12T11:00:00.000Z",
+  timestamp: '2026-11-12T11:00:00.000Z',
   status_code,
   duration_ms: 1.7,
   synthetic: false,
   ...overrides,
-});
+})
 
-describe("makeSliReport", () => {
-  test("100件中1件が 500 なら、SLI は 0.99 でエラーバジェットを使い切る", () => {
-    const events = [...Array.from({ length: 99 }, () => event(200)), event(500)];
-    const report = makeSliReport(MakeSliReportInput.parse({ events, now }));
-    expect(report.total).toBe(100);
-    expect(report.sli).toBe(0.99);
-    expect(report.meetsSlo).toBe(true);
-    expect(report.errorBudgetRemaining).toBeCloseTo(0);
-  });
+describe('makeSliReport', () => {
+  test('100件中1件が 500 なら、SLI は 0.99 でエラーバジェットを使い切る', () => {
+    const events = [...Array.from({ length: 99 }, () => event(200)), event(500)]
+    const report = makeSliReport(MakeSliReportInput.parse({ events, now }))
+    expect(report.total).toBe(100)
+    expect(report.sli).toBe(0.99)
+    expect(report.meetsSlo).toBe(true)
+    expect(report.errorBudgetRemaining).toBeCloseTo(0)
+  })
 
-  test("合成ユーザー、24時間より前、400 番台の扱い", () => {
+  test('合成ユーザー、24時間より前、400 番台の扱い', () => {
     const events = [
       event(500, { synthetic: true }),
-      event(500, { timestamp: "2026-11-11T11:00:00.000Z" }),
+      event(500, { timestamp: '2026-11-11T11:00:00.000Z' }),
       event(404),
       event(200, { duration_ms: 20_000 }),
-    ];
-    const report = makeSliReport(MakeSliReportInput.parse({ events, now }));
-    expect(report).toMatchObject({ total: 2, sli: 0.5, meetsSlo: false, meetsSla: false });
-  });
-});
+    ]
+    const report = makeSliReport(MakeSliReportInput.parse({ events, now }))
+    expect(report).toMatchObject({ total: 2, sli: 0.5, meetsSlo: false, meetsSla: false })
+  })
+})
 ```
 
 #### ポイント：SLI
@@ -423,9 +423,9 @@ describe("makeSliReport", () => {
 Hono の組み込みミドルウェア `hono/logger` は、伝統的なログの例です。
 
 ```ts
-import { logger } from "hono/logger";
+import { logger } from 'hono/logger'
 
-app.use(logger());
+app.use(logger())
 ```
 
 ```text
@@ -444,37 +444,37 @@ app.use(logger());
 `http_error` は、Honeycomb の派生列 `IF(GTE($response.statuscode, 500), 1, 0)` にあたる値です。
 
 ```ts
-import { createMiddleware } from "hono/factory";
-import { routePath } from "hono/route";
+import { createMiddleware } from 'hono/factory'
+import { routePath } from 'hono/route'
 
-declare module "hono" {
+declare module 'hono' {
   interface ContextVariableMap {
-    event: Readonly<Record<string, unknown>>;
+    event: Readonly<Record<string, unknown>>
   }
 }
 
 export function wideEvent(service: string) {
   return createMiddleware(async (c, next) => {
-    const start = performance.now();
-    c.set("event", {});
-    await next();
-    const status = c.res.status;
+    const start = performance.now()
+    c.set('event', {})
+    await next()
+    const status = c.res.status
     console.info(
       JSON.stringify({
-        ...c.get("event"),
+        ...c.get('event'),
         timestamp: new Date().toISOString(),
         service,
-        request_id: c.get("requestId"),
+        request_id: c.get('requestId'),
         method: c.req.method,
         route: routePath(c, -1),
         status_code: status,
         duration_ms: Math.round((performance.now() - start) * 10) / 10,
         http_error: status >= 500 ? 1 : 0,
-        user_agent: c.req.header("User-Agent"),
-        synthetic: c.req.header("X-Synthetic-User") === "true",
+        user_agent: c.req.header('User-Agent'),
+        synthetic: c.req.header('X-Synthetic-User') === 'true',
       }),
-    );
-  });
+    )
+  })
 }
 ```
 
@@ -483,16 +483,16 @@ export function wideEvent(service: string) {
 次は、12.2.2 の `otel()` も登録したあとの抜粋です。
 
 ```ts
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { requestId } from "hono/request-id";
-import { otel } from "#/middleware/otel.ts";
-import { wideEvent } from "#/middleware/wide-event.ts";
+import { OpenAPIHono } from '@hono/zod-openapi'
+import { requestId } from 'hono/request-id'
+import { otel } from '#/middleware/otel.ts'
+import { wideEvent } from '#/middleware/wide-event.ts'
 ```
 
 ```ts
-app.use(requestId());
-app.use(wideEvent("rbp"));
-app.use(otel());
+app.use(requestId())
+app.use(wideEvent('rbp'))
+app.use(otel())
 ```
 
 `GET /booking/summary?roomid=x` を送ると、次のイベントが1行で出力されました（見やすく改行しています）。
@@ -573,55 +573,55 @@ SDK はアプリより先に初期化する必要があるので、別ファイ�
 `src/**` ではグローバルの `process` を使わない決まりなので、環境変数は `node:process` の `env` から読みます。
 
 ```ts
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
-import { UndiciInstrumentation } from "@opentelemetry/instrumentation-undici";
-import { NodeSDK } from "@opentelemetry/sdk-node";
-import { env } from "node:process";
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
+import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici'
+import { NodeSDK } from '@opentelemetry/sdk-node'
+import { env } from 'node:process'
 
 const sdk = new NodeSDK({
-  serviceName: env.OTEL_SERVICE_NAME ?? "rbp-booking",
+  serviceName: env.OTEL_SERVICE_NAME ?? 'rbp-booking',
   traceExporter: new OTLPTraceExporter(),
   instrumentations: [new UndiciInstrumentation()],
-});
+})
 
-sdk.start();
+sdk.start()
 ```
 
 受け取ったリクエストのスパンは、Hono のミドルウェアで作ります（`src/middleware/otel.ts`）。
 呼び出し元（ほかの API）から `traceparent` ヘッダーで渡されたトレースを引き継ぎ、12.1.5 のイベントと同じ属性をスパンの属性として記録します。
 
 ```ts
-import { context, propagation, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
-import { createMiddleware } from "hono/factory";
-import { routePath } from "hono/route";
+import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
+import { createMiddleware } from 'hono/factory'
+import { routePath } from 'hono/route'
 
-const tracer = trace.getTracer("restful-booker-platform");
+const tracer = trace.getTracer('restful-booker-platform')
 
 export function otel() {
   return createMiddleware(async (c, next) => {
-    const parent = propagation.extract(context.active(), Object.fromEntries(c.req.raw.headers));
+    const parent = propagation.extract(context.active(), Object.fromEntries(c.req.raw.headers))
     await tracer.startActiveSpan(
       `${c.req.method} ${c.req.path}`,
       { kind: SpanKind.SERVER },
       parent,
       async (span) => {
-        await next();
-        const route = routePath(c, -1);
-        const status = c.res.status;
-        span.updateName(`${c.req.method} ${route}`);
+        await next()
+        const route = routePath(c, -1)
+        const status = c.res.status
+        span.updateName(`${c.req.method} ${route}`)
         span.setAttributes({
-          "http.request.method": c.req.method,
-          "http.route": route,
-          "http.response.status_code": status,
-          "user_agent.original": c.req.header("User-Agent") ?? "",
-          "app.synthetic": c.req.header("X-Synthetic-User") === "true",
-          "app.http_error": status >= 500 ? 1 : 0,
-        });
-        if (status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
-        span.end();
+          'http.request.method': c.req.method,
+          'http.route': route,
+          'http.response.status_code': status,
+          'user_agent.original': c.req.header('User-Agent') ?? '',
+          'app.synthetic': c.req.header('X-Synthetic-User') === 'true',
+          'app.http_error': status >= 500 ? 1 : 0,
+        })
+        if (status >= 500) span.setStatus({ code: SpanStatusCode.ERROR })
+        span.end()
       },
-    );
-  });
+    )
+  })
 }
 ```
 
@@ -692,35 +692,35 @@ Honeycomb のトリガ「Error Rate >= 1%」と同じ判定を、cron などで�
 `JSON.parse` の結果は `any` ですが、`parse` を通すことで型が付きます。
 
 ```ts
-import { readFile } from "node:fs/promises";
+import { readFile } from 'node:fs/promises'
 
-import { AVAILABILITY_SLO } from "#/constants";
-import * as ObservabilityUseCase from "#/usecases";
+import { AVAILABILITY_SLO } from '#/constants'
+import * as ObservabilityUseCase from '#/usecases'
 
-const [file = "events.jsonl"] = process.argv.slice(2);
+const [file = 'events.jsonl'] = process.argv.slice(2)
 
-const lines = (await readFile(file, "utf8")).split("\n").filter((line) => line.startsWith("{"));
+const lines = (await readFile(file, 'utf8')).split('\n').filter((line) => line.startsWith('{'))
 const report = ObservabilityUseCase.readSliReport(
   ObservabilityUseCase.ReadSliReportInput.parse({ events: lines.map((line) => JSON.parse(line)) }),
-);
-const threshold = 1 - AVAILABILITY_SLO.objective;
+)
+const threshold = 1 - AVAILABILITY_SLO.objective
 
-console.info(JSON.stringify(report));
+console.info(JSON.stringify(report))
 
 if (report.errorRate >= threshold) {
   const text =
     `Error Rate >= 1%: 直近24時間のエラー率が ${(report.errorRate * 100).toFixed(2)}% です` +
-    `（${report.total} リクエスト、エラーバジェット残り ${(report.errorBudgetRemaining * 100).toFixed(0)}%）`;
-  const webhook = process.env.SLACK_WEBHOOK_URL;
+    `（${report.total} リクエスト、エラーバジェット残り ${(report.errorBudgetRemaining * 100).toFixed(0)}%）`
+  const webhook = process.env.SLACK_WEBHOOK_URL
   if (webhook) {
     await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
-    });
+    })
   }
-  console.error(text);
-  process.exitCode = 1;
+  console.error(text)
+  process.exitCode = 1
 }
 ```
 
@@ -739,7 +739,7 @@ GitHub Actions で15分ごとに実行するワークフロー（`.github/workfl
 ```yaml
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: '*/15 * * * *'
 jobs:
   slo:
     runs-on: ubuntu-latest
@@ -783,60 +783,60 @@ jobs:
 - すべてのリクエストに `User-Agent` と `X-Synthetic-User` の目印を付ける。
 
 ```ts
-import { BookingConfirmationSchema, BookingSchema, CredentialsSchema, TokenSchema } from "#/routes";
+import { BookingConfirmationSchema, BookingSchema, CredentialsSchema, TokenSchema } from '#/routes'
 
-const baseUrl = process.env.BASE_URL ?? "http://localhost:3000";
-const roomid = Number(process.env.SYNTHETIC_ROOM_ID ?? 99);
+const baseUrl = process.env.BASE_URL ?? 'http://localhost:3000'
+const roomid = Number(process.env.SYNTHETIC_ROOM_ID ?? 99)
 
 const headers = {
-  "Content-Type": "application/json",
-  "User-Agent": "rbp-synthetic-user/1.0",
-  "X-Synthetic-User": "true",
-};
+  'Content-Type': 'application/json',
+  'User-Agent': 'rbp-synthetic-user/1.0',
+  'X-Synthetic-User': 'true',
+}
 
 const step = async (name: string, expected: number, run: () => Promise<Response>) => {
-  const start = performance.now();
-  const response = await run();
-  const ms = Math.round(performance.now() - start);
-  console.info(JSON.stringify({ step: name, status: response.status, ms }));
+  const start = performance.now()
+  const response = await run()
+  const ms = Math.round(performance.now() - start)
+  console.info(JSON.stringify({ step: name, status: response.status, ms }))
   if (response.status !== expected) {
-    throw new Error(`${name}: expected ${expected} but was ${response.status}`);
+    throw new Error(`${name}: expected ${expected} but was ${response.status}`)
   }
-  return response;
-};
+  return response
+}
 
 const credentials = CredentialsSchema.parse({
-  username: "admin",
-  password: process.env.ADMIN_PASSWORD ?? "password",
-});
-const login = await step("login", 200, () =>
-  fetch(`${baseUrl}/auth/login`, { method: "POST", headers, body: JSON.stringify(credentials) }),
-);
-const { token } = TokenSchema.parse(await login.json());
+  username: 'admin',
+  password: process.env.ADMIN_PASSWORD ?? 'password',
+})
+const login = await step('login', 200, () =>
+  fetch(`${baseUrl}/auth/login`, { method: 'POST', headers, body: JSON.stringify(credentials) }),
+)
+const { token } = TokenSchema.parse(await login.json())
 
 const booking = BookingSchema.parse({
   roomid,
-  firstname: "Synthetic",
-  lastname: "User",
+  firstname: 'Synthetic',
+  lastname: 'User',
   depositpaid: false,
-  bookingdates: { checkin: "2099-01-01", checkout: "2099-01-02" },
-});
-const created = await step("create booking", 201, () =>
-  fetch(`${baseUrl}/booking/`, { method: "POST", headers, body: JSON.stringify(booking) }),
-);
-const { bookingid } = BookingConfirmationSchema.parse(await created.json());
+  bookingdates: { checkin: '2099-01-01', checkout: '2099-01-02' },
+})
+const created = await step('create booking', 201, () =>
+  fetch(`${baseUrl}/booking/`, { method: 'POST', headers, body: JSON.stringify(booking) }),
+)
+const { bookingid } = BookingConfirmationSchema.parse(await created.json())
 
 try {
-  await step("summary", 200, () =>
+  await step('summary', 200, () =>
     fetch(`${baseUrl}/booking/summary?roomid=${roomid}`, { headers }),
-  );
+  )
 } finally {
-  await step("delete booking", 202, () =>
+  await step('delete booking', 202, () =>
     fetch(`${baseUrl}/booking/${bookingid}`, {
-      method: "DELETE",
+      method: 'DELETE',
       headers: { ...headers, Cookie: `token=${token}` },
     }),
-  );
+  )
 }
 ```
 
@@ -1059,20 +1059,20 @@ export const getRoomRouteHandler: RouteHandler<typeof getRoomRoute> = async (c) 
 乱数は domain では作らず、`roll` として入力で受け取ります。
 
 ```ts
-import * as z from "zod";
+import * as z from 'zod'
 
-import { PAGE_SIZE, VARIANTS } from "#/constants";
+import { PAGE_SIZE, VARIANTS } from '#/constants'
 
 export const MakeVariantInput = z
   .object({
     saved: z.string().exactOptional().meta({
-      description: "Cookie に保存されていたグループ。まだ確かめていない文字列",
-      example: "B",
+      description: 'Cookie に保存されていたグループ。まだ確かめていない文字列',
+      example: 'B',
     }),
-    roll: z.number().min(0).lt(1).meta({ description: "0 以上 1 未満の乱数", example: 0.2 }),
+    roll: z.number().min(0).lt(1).meta({ description: '0 以上 1 未満の乱数', example: 0.2 }),
   })
   .readonly()
-  .meta({ description: "A/B テストのグループを決める入力", example: { saved: "B", roll: 0.2 } });
+  .meta({ description: 'A/B テストのグループを決める入力', example: { saved: 'B', roll: 0.2 } })
 
 /**
  * A/B テストのグループを決める（第12章）。保存されたグループがあればそれを使い、なければ乱数で半分ずつに分ける。
@@ -1085,7 +1085,7 @@ export const MakeVariantInput = z
  * makeVariant({ saved: 'C', roll: 0.49 }) // 'A'
  */
 export function makeVariant(input: z.infer<typeof MakeVariantInput>) {
-  return VARIANTS.find((variant) => variant === input.saved) ?? (input.roll < 0.5 ? "A" : "B");
+  return VARIANTS.find((variant) => variant === input.saved) ?? (input.roll < 0.5 ? 'A' : 'B')
 }
 
 export const MakeRoomPageInput = z
@@ -1097,23 +1097,23 @@ export const MakeRoomPageInput = z
             roomid: z
               .int32()
               .min(1)
-              .brand<"RoomId">()
-              .meta({ description: "部屋の ID", example: 1 }),
-            roomName: z.string().meta({ description: "部屋の名前", example: "101" }),
+              .brand<'RoomId'>()
+              .meta({ description: '部屋の ID', example: 1 }),
+            roomName: z.string().meta({ description: '部屋の名前', example: '101' }),
           })
           .readonly()
-          .meta({ description: "部屋", example: { roomid: 1, roomName: "101" } }),
+          .meta({ description: '部屋', example: { roomid: 1, roomName: '101' } }),
       )
       .readonly()
-      .meta({ description: "部屋の一覧", example: [{ roomid: 1, roomName: "101" }] }),
-    variant: z.enum(VARIANTS).meta({ description: "A/B テストのグループ", example: "A" }),
-    page: z.int32().min(1).meta({ description: "ページ番号（1 から）", example: 1 }),
+      .meta({ description: '部屋の一覧', example: [{ roomid: 1, roomName: '101' }] }),
+    variant: z.enum(VARIANTS).meta({ description: 'A/B テストのグループ', example: 'A' }),
+    page: z.int32().min(1).meta({ description: 'ページ番号（1 から）', example: 1 }),
   })
   .readonly()
   .meta({
-    description: "グループに合わせて部屋の一覧のページを作る入力",
-    example: { rooms: [{ roomid: 1, roomName: "101" }], variant: "A", page: 1 },
-  });
+    description: 'グループに合わせて部屋の一覧のページを作る入力',
+    example: { rooms: [{ roomid: 1, roomName: '101' }], variant: 'A', page: 1 },
+  })
 
 /**
  * グループに合わせて、部屋の一覧のページを作る。グループ B はページ分割せずに全件を返す。
@@ -1127,9 +1127,9 @@ export const MakeRoomPageInput = z
  * makeRoomPage({ rooms, variant: 'B', page: 2 }) // { rooms }
  */
 export function makeRoomPage(input: z.infer<typeof MakeRoomPageInput>) {
-  const { rooms, variant, page } = input;
-  if (variant === "B") return { rooms } as const;
-  return { rooms: rooms.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page } as const;
+  const { rooms, variant, page } = input
+  if (variant === 'B') return { rooms } as const
+  return { rooms: rooms.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page } as const
 }
 ```
 
@@ -1140,7 +1140,7 @@ export function makeRoomPage(input: z.infer<typeof MakeRoomPageInput>) {
 export const DrawRandomInput = z
   .object({})
   .readonly()
-  .meta({ description: "乱数を引く入力（項目はない）", example: {} });
+  .meta({ description: '乱数を引く入力（項目はない）', example: {} })
 
 /**
  * 0 以上 1 未満の乱数を引く。乱数は呼ぶたびに変わるので、domain ではなくここで引く。
@@ -1154,15 +1154,15 @@ export const DrawRandomInput = z
  * @returns 0 以上 1 未満の乱数
  */
 export function drawRandom(input: z.infer<typeof DrawRandomInput>) {
-  void input;
-  return Math.random();
+  void input
+  return Math.random()
 }
 ````
 
 ````ts
-import * as z from "zod";
+import * as z from 'zod'
 
-import { ROOM_COUNT } from "#/constants";
+import { ROOM_COUNT } from '#/constants'
 
 const rooms = Array.from(
   { length: ROOM_COUNT },
@@ -1171,16 +1171,16 @@ const rooms = Array.from(
       roomid: z
         .int32()
         .min(1)
-        .brand<"RoomId">()
+        .brand<'RoomId'>()
         .parse(i + 1),
       roomName: `${101 + i}`,
     }) as const,
-);
+)
 
 export const ListRoomsInput = z
   .object({})
   .readonly()
-  .meta({ description: "すべての部屋を読む入力（項目はない）", example: {} });
+  .meta({ description: 'すべての部屋を読む入力（項目はない）', example: {} })
 
 /**
  * すべての部屋を返す（101 号室から ROOM_COUNT 室の固定のデータ）。
@@ -1194,29 +1194,29 @@ export const ListRoomsInput = z
  * @returns すべての部屋
  */
 export function listRooms(input: z.infer<typeof ListRoomsInput>) {
-  void input;
-  return rooms;
+  void input
+  return rooms
 }
 ````
 
 ユースケース（`src/usecases/room.ts`）は、乱数を引いてグループを決め、グループに合わせて部屋の一覧を作ります。
 
 ````ts
-import * as z from "zod";
+import * as z from 'zod'
 
-import * as RoomDomain from "#/domain";
-import * as RoomService from "#/services";
+import * as RoomDomain from '#/domain'
+import * as RoomService from '#/services'
 
 export const ReadRoomPageInput = z
   .object({
     savedVariant: z.string().exactOptional().meta({
-      description: "Cookie に保存されていた A/B テストのグループ。まだ確かめていない文字列",
-      example: "A",
+      description: 'Cookie に保存されていた A/B テストのグループ。まだ確かめていない文字列',
+      example: 'A',
     }),
-    page: z.int32().min(1).meta({ description: "ページ番号（1 から）", example: 1 }),
+    page: z.int32().min(1).meta({ description: 'ページ番号（1 から）', example: 1 }),
   })
   .readonly()
-  .meta({ description: "部屋の一覧を読む入力", example: { savedVariant: "A", page: 1 } });
+  .meta({ description: '部屋の一覧を読む入力', example: { savedVariant: 'A', page: 1 } })
 
 /**
  * A/B テストのグループを決め、グループに合わせて部屋の一覧を読む（第12章）。
@@ -1244,13 +1244,13 @@ export function readRoomPage(input: z.infer<typeof ReadRoomPageInput>) {
   const variant = RoomDomain.makeVariant({
     ...(input.savedVariant === undefined ? {} : { saved: input.savedVariant }),
     roll: RoomService.drawRandom({}),
-  });
+  })
   const roomPage = RoomDomain.makeRoomPage({
     rooms: RoomService.listRooms({}),
     variant,
     page: input.page,
-  });
-  return { variant, roomPage } as const;
+  })
+  return { variant, roomPage } as const
 }
 ````
 
@@ -1258,10 +1258,10 @@ export function readRoomPage(input: z.infer<typeof ReadRoomPageInput>) {
 グループの Cookie（`Set-Cookie`）はハンドラで付け、イベントの属性 `ab.room_pagination` にも記録します。
 
 ````ts
-import type { RouteHandler } from "@hono/zod-openapi";
-import { getCookie, setCookie } from "hono/cookie";
-import { getRoomRoute, RoomPageSchema } from "#/routes";
-import * as RoomUseCase from "#/usecases";
+import type { RouteHandler } from '@hono/zod-openapi'
+import { getCookie, setCookie } from 'hono/cookie'
+import { getRoomRoute, RoomPageSchema } from '#/routes'
+import * as RoomUseCase from '#/usecases'
 
 /**
  * `GET /room` ハンドラ。A/B テストのグループに合わせて部屋の一覧を返す（第12章）。
@@ -1280,24 +1280,24 @@ import * as RoomUseCase from "#/usecases";
  * ```
  */
 export const getRoomRouteHandler: RouteHandler<typeof getRoomRoute> = async (c) => {
-  const data = c.req.valid("query");
-  const saved = getCookie(c, "ab_room_pagination");
+  const data = c.req.valid('query')
+  const saved = getCookie(c, 'ab_room_pagination')
   const result = RoomUseCase.readRoomPage({
     ...(saved === undefined ? {} : { savedVariant: saved }),
     page: data.page ?? 1,
-  });
+  })
   if (saved !== result.variant) {
-    setCookie(c, "ab_room_pagination", result.variant, {
-      path: "/",
+    setCookie(c, 'ab_room_pagination', result.variant, {
+      path: '/',
       httpOnly: true,
       secure: true,
-      sameSite: "Lax",
+      sameSite: 'Lax',
       maxAge: 14 * 24 * 60 * 60,
-    });
+    })
   }
-  c.set("event", { ...c.get("event"), "ab.room_pagination": result.variant });
-  return c.json(RoomPageSchema.parse(result.roomPage), 200);
-};
+  c.set('event', { ...c.get('event'), 'ab.room_pagination': result.variant })
+  return c.json(RoomPageSchema.parse(result.roomPage), 200)
+}
 ````
 
 12.1.5 のミドルウェアと組み合わせてリクエストを送ると、グループごとに次のレスポンスになりました。
@@ -1336,35 +1336,35 @@ GROUP BY: ab.room_pagination
 グループの決め方とページ分割は、乱数の値を決めて確かめられます（`src/domain/room.test.ts`）。
 
 ```ts
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from 'vitest'
 
-import { MakeRoomPageInput, MakeVariantInput, makeRoomPage, makeVariant } from "./room.ts";
+import { MakeRoomPageInput, MakeVariantInput, makeRoomPage, makeVariant } from './room.ts'
 
-describe("makeVariant", () => {
+describe('makeVariant', () => {
   test.each([
-    [{ saved: "B", roll: 0.2 }, "B"],
-    [{ saved: "C", roll: 0.49 }, "A"],
-    [{ roll: 0.5 }, "B"],
-  ] as const)("%o なら %s", (input, expected) => {
-    expect(makeVariant(MakeVariantInput.parse(input))).toBe(expected);
-  });
-});
+    [{ saved: 'B', roll: 0.2 }, 'B'],
+    [{ saved: 'C', roll: 0.49 }, 'A'],
+    [{ roll: 0.5 }, 'B'],
+  ] as const)('%o なら %s', (input, expected) => {
+    expect(makeVariant(MakeVariantInput.parse(input))).toBe(expected)
+  })
+})
 
-describe("makeRoomPage", () => {
-  const rooms = Array.from({ length: 25 }, (_, i) => ({ roomid: i + 1, roomName: `${101 + i}` }));
+describe('makeRoomPage', () => {
+  const rooms = Array.from({ length: 25 }, (_, i) => ({ roomid: i + 1, roomName: `${101 + i}` }))
 
-  test("グループ A は10室ずつに分ける", () => {
-    const page = makeRoomPage(MakeRoomPageInput.parse({ rooms, variant: "A", page: 3 }));
-    expect(page.rooms.map((room) => room.roomName)).toEqual(["121", "122", "123", "124", "125"]);
-    expect(page).toHaveProperty("page", 3);
-  });
+  test('グループ A は10室ずつに分ける', () => {
+    const page = makeRoomPage(MakeRoomPageInput.parse({ rooms, variant: 'A', page: 3 }))
+    expect(page.rooms.map((room) => room.roomName)).toEqual(['121', '122', '123', '124', '125'])
+    expect(page).toHaveProperty('page', 3)
+  })
 
-  test("グループ B は全件を返し、page を持たない", () => {
-    const page = makeRoomPage(MakeRoomPageInput.parse({ rooms, variant: "B", page: 3 }));
-    expect(page.rooms).toHaveLength(25);
-    expect(page).not.toHaveProperty("page");
-  });
-});
+  test('グループ B は全件を返し、page を持たない', () => {
+    const page = makeRoomPage(MakeRoomPageInput.parse({ rooms, variant: 'B', page: 3 }))
+    expect(page.rooms).toHaveLength(25)
+    expect(page).not.toHaveProperty('page')
+  })
+})
 ```
 
 #### ポイント：A/B テスト

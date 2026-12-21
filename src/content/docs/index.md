@@ -1,5 +1,5 @@
 ---
-title: hondana
+title: Hondana
 description: 読んだ技術書の要約をまとめるサイトです。
 ---
 

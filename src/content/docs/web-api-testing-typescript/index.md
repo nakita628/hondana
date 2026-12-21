@@ -1,5 +1,5 @@
 ---
-title: "Web API テスト技法（TypeScript 版）"
+title: 'Web API テスト技法（TypeScript 版）'
 sidebar:
   label: 目次
   order: 0

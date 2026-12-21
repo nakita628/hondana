@@ -1,5 +1,5 @@
 ---
-title: "第4章 API 設計テスト（TypeScript 版）"
+title: '第4章 API 設計テスト（TypeScript 版）'
 ---
 
 [第4章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part2/chapter04.md)に出てくる例を、TypeSpec・hono-takibi で書き直して説明します。
@@ -37,17 +37,17 @@ auth API への問い合わせ先は、restful-booker-platform と同じく `htt
 `readonly: true` も同じく指定しているので、Zod スキーマには `.readonly()` が付き、ルートとセキュリティスキームは `as const` になります。
 
 ```ts
-import { defineConfig } from "hono-takibi";
+import { defineConfig } from 'hono-takibi'
 
 export default defineConfig({
-  input: "main.tsp",
-  output: "./src/routes/index.ts",
-  pathAlias: "#/",
+  input: 'main.tsp',
+  output: './src/routes/index.ts',
+  pathAlias: '#/',
   exportSchemas: true,
   exportSecuritySchemes: true,
   readonly: true,
   template: { routeHandler: true },
-});
+})
 ```
 
 この文書で扱う例は次のとおりです。
@@ -794,17 +794,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/Room"
+              $ref: '#/components/schemas/Room'
         description: roomPayload
         required: true
       responses:
-        "201":
+        '201':
           description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Room"
-        "403":
+                $ref: '#/components/schemas/Room'
+        '403':
           description: Forbidden
 ```
 
@@ -1456,9 +1456,9 @@ TypeScript 版の進め方は、本の Swagger Codegen と同じく、設計ド�
 対話的なドキュメントは、`@hono/swagger-ui` を追加して用意します（このリポジトリには入っていないので、`pnpm add @hono/swagger-ui` が必要です）。
 
 ```ts
-import { swaggerUI } from "@hono/swagger-ui";
+import { swaggerUI } from '@hono/swagger-ui'
 
-app.get("/swagger-ui", swaggerUI({ url: "/doc" }));
+app.get('/swagger-ui', swaggerUI({ url: '/doc' }))
 ```
 
 ポイントは次のとおりです。

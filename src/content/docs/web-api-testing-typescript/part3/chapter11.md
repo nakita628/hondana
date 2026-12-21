@@ -1,5 +1,5 @@
 ---
-title: "第11章 セキュリティテスト（TypeScript 版）"
+title: '第11章 セキュリティテスト（TypeScript 版）'
 ---
 
 [第11章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part3/chapter11.md)に出てくる例を、TypeScript で書き直したものです。
@@ -56,32 +56,32 @@ auth API の `POST /auth/validate`（`http://localhost:3004`）は MSW で横取
 サーバーは起動せず、`app.request()` で確かめます。
 
 ```ts
-import { Hono } from "hono";
-import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { Hono } from 'hono'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
-import app from "#/index.ts";
-import { hideInternalErrors } from "#/middleware/security.ts";
-import { BookingListSchema } from "#/routes";
+import app from '#/index.ts'
+import { hideInternalErrors } from '#/middleware/security.ts'
+import { BookingListSchema } from '#/routes'
 
 const authApi = setupServer(
-  http.post("http://localhost:3004/auth/validate", async ({ request }) => {
-    const body = await request.json();
-    return body !== null && typeof body === "object" && "token" in body && body.token === "valid"
+  http.post('http://localhost:3004/auth/validate', async ({ request }) => {
+    const body = await request.json()
+    return body !== null && typeof body === 'object' && 'token' in body && body.token === 'valid'
       ? new HttpResponse(null, { status: 200 })
-      : HttpResponse.json({ errors: ["token is invalid"] }, { status: 403 });
+      : HttpResponse.json({ errors: ['token is invalid'] }, { status: 403 })
   }),
-);
+)
 
-beforeAll(() => authApi.listen({ onUnhandledFrame: "bypass" }));
-afterAll(() => authApi.close());
+beforeAll(() => authApi.listen({ onUnhandledFrame: 'bypass' }))
+afterAll(() => authApi.close())
 
 const json = (body: unknown, headers: Record<string, string> = {}): RequestInit => ({
-  method: "POST",
-  headers: { "Content-Type": "application/json", ...headers },
-  body: typeof body === "string" ? body : JSON.stringify(body),
-});
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...headers },
+  body: typeof body === 'string' ? body : JSON.stringify(body),
+})
 ```
 
 ## 11.1 脅威モデリング
@@ -283,9 +283,9 @@ DFD のプロセスとデータストアが、層ごとの関数に対応しま�
 
 ```ts
 export function tokenMissing() {
-  return { type: "TokenMissing" } as const;
+  return { type: 'TokenMissing' } as const
 }
-export type TokenMissing = ReturnType<typeof tokenMissing>;
+export type TokenMissing = ReturnType<typeof tokenMissing>
 ```
 
 保存先（`src/services/stores.ts`）には、予約 ID つきで予約を読む関数を足します。
@@ -294,7 +294,7 @@ export type TokenMissing = ReturnType<typeof tokenMissing>;
 export const ListBookingEntriesInput = z
   .object({})
   .readonly()
-  .meta({ description: "予約 ID つきで、すべての予約を読む入力（項目はない）", example: {} });
+  .meta({ description: '予約 ID つきで、すべての予約を読む入力（項目はない）', example: {} })
 
 /**
  * 保存されているすべての予約を、予約 ID つきで返す（第11章の GET /booking）。
@@ -308,8 +308,8 @@ export const ListBookingEntriesInput = z
  * @returns 予約 ID と予約の組の一覧
  */
 export function listBookingEntries(input: z.infer<typeof ListBookingEntriesInput>) {
-  void input;
-  return [...bookings].map(([bookingid, booking]) => ({ bookingid, booking }) as const);
+  void input
+  return [...bookings].map(([bookingid, booking]) => ({ bookingid, booking }) as const)
 }
 ````
 
@@ -322,12 +322,12 @@ Cookie の `token` がなければ、auth API を呼ばずに `TokenMissing` で
 export const ReadBookingListInput = z
   .object({
     token: z.string().exactOptional().meta({
-      description: "Cookie で送られたトークン。まだ確かめていない文字列",
-      example: "abc123",
+      description: 'Cookie で送られたトークン。まだ確かめていない文字列',
+      example: 'abc123',
     }),
   })
   .readonly()
-  .meta({ description: "すべての予約を読む入力（管理者だけ）", example: { token: "abc123" } });
+  .meta({ description: 'すべての予約を読む入力（管理者だけ）', example: { token: 'abc123' } })
 
 /**
  * auth API でトークンを確かめてから、すべての予約を予約 ID つきで読む（第11章）。
@@ -354,13 +354,13 @@ export const ReadBookingListInput = z
  * @returns 予約 ID つきの予約の一覧。TokenMissing / TokenRejected / AuthUnavailable で失敗する
  */
 export function readBookingList(input: z.infer<typeof ReadBookingListInput>) {
-  if (input.token === undefined) return errAsync(tokenMissing());
-  const token = z.string().brand<"AuthToken">().parse(input.token);
+  if (input.token === undefined) return errAsync(tokenMissing())
+  const token = z.string().brand<'AuthToken'>().parse(input.token)
   return BookingService.requestTokenValidation({ token }).andThen((status) =>
     BookingDomain.isTokenAccepted({ status })
       ? okAsync({ bookings: BookingService.listBookingEntries({}) } as const)
       : errAsync(tokenRejected()),
-  );
+  )
 }
 ````
 
@@ -395,21 +395,21 @@ export function readBookingList(input: z.infer<typeof ReadBookingListInput>) {
  * ```
  */
 export const getBookingRouteHandler: RouteHandler<typeof getBookingRoute> = async (c) => {
-  const token = getCookie(c, "token");
+  const token = getCookie(c, 'token')
   return BookingUseCase.readBookingList(token === undefined ? {} : { token }).match(
     (list) => c.json(BookingListSchema.parse(list), 200),
     (error) => {
       switch (error.type) {
-        case "TokenMissing":
-          return c.json({ errors: ["token is required"] }, 401);
-        case "TokenRejected":
-          return c.json({ errors: ["token is invalid"] }, 403);
-        case "AuthUnavailable":
-          return c.json({ errors: ["auth API is unavailable"] }, 503);
+        case 'TokenMissing':
+          return c.json({ errors: ['token is required'] }, 401)
+        case 'TokenRejected':
+          return c.json({ errors: ['token is invalid'] }, 403)
+        case 'AuthUnavailable':
+          return c.json({ errors: ['auth API is unavailable'] }, 503)
       }
     },
-  );
-};
+  )
+}
 ````
 
 | DFD の要素                         | コード                                                                                      |
@@ -426,25 +426,25 @@ export const getBookingRouteHandler: RouteHandler<typeof getBookingRoute> = asyn
 DFD の「アクセス権がなければ閲覧禁止のステータスコードが返される」という性質は、次のテストで確かめます。
 
 ```ts
-describe("管理者だけが GET /booking を使える（権限の不正昇格・情報漏洩）", () => {
-  test("トークンがなければ 401", async () => {
-    const response = await app.request("/booking");
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ errors: ["token is required"] });
-  });
+describe('管理者だけが GET /booking を使える（権限の不正昇格・情報漏洩）', () => {
+  test('トークンがなければ 401', async () => {
+    const response = await app.request('/booking')
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ errors: ['token is required'] })
+  })
 
-  test("無効なトークンなら 403", async () => {
-    const response = await app.request("/booking", { headers: { Cookie: "token=forged" } });
-    expect(response.status).toBe(403);
-  });
+  test('無効なトークンなら 403', async () => {
+    const response = await app.request('/booking', { headers: { Cookie: 'token=forged' } })
+    expect(response.status).toBe(403)
+  })
 
-  test("有効なトークンなら、BookingList の形の 200", async () => {
-    const response = await app.request("/booking", { headers: { Cookie: "token=valid" } });
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(() => BookingListSchema.parse(body)).not.toThrow();
-  });
-});
+  test('有効なトークンなら、BookingList の形の 200', async () => {
+    const response = await app.request('/booking', { headers: { Cookie: 'token=valid' } })
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(() => BookingListSchema.parse(body)).not.toThrow()
+  })
+})
 ```
 
 #### ポイント：DFD とコード
@@ -485,52 +485,52 @@ Hono には組み込みのレート制限がないので、固定ウィンドウ
 `src/**` では lint が `let` と、オブジェクトのプロパティへの代入を禁じているので、数え直すときは新しいオブジェクトを `Map` に入れ直します。
 
 ```ts
-import type { Context, ErrorHandler } from "hono";
-import { createMiddleware } from "hono/factory";
-import { HTTPException } from "hono/http-exception";
+import type { Context, ErrorHandler } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { HTTPException } from 'hono/http-exception'
 
-type Window = { readonly count: number; readonly resetAt: number };
+type Window = { readonly count: number; readonly resetAt: number }
 
 export function rateLimit(options: {
-  readonly windowMs: number;
-  readonly limit: number;
-  readonly key: (c: Context) => string;
+  readonly windowMs: number
+  readonly limit: number
+  readonly key: (c: Context) => string
 }) {
-  const windows = new Map<string, Window>();
+  const windows = new Map<string, Window>()
   return createMiddleware(async (c, next) => {
-    const now = Date.now();
-    const key = options.key(c);
-    const previous = windows.get(key);
+    const now = Date.now()
+    const key = options.key(c)
+    const previous = windows.get(key)
     const current =
       previous !== undefined && previous.resetAt > now
         ? { count: previous.count + 1, resetAt: previous.resetAt }
-        : { count: 1, resetAt: now + options.windowMs };
-    windows.set(key, current);
-    c.header("RateLimit-Limit", String(options.limit));
-    c.header("RateLimit-Remaining", String(Math.max(0, options.limit - current.count)));
-    if (current.count <= options.limit) return next();
-    c.header("Retry-After", String(Math.ceil((current.resetAt - now) / 1000)));
-    return c.json({ errors: ["too many requests"] }, 429);
-  });
+        : { count: 1, resetAt: now + options.windowMs }
+    windows.set(key, current)
+    c.header('RateLimit-Limit', String(options.limit))
+    c.header('RateLimit-Remaining', String(Math.max(0, options.limit - current.count)))
+    if (current.count <= options.limit) return next()
+    c.header('Retry-After', String(Math.ceil((current.resetAt - now) / 1000)))
+    return c.json({ errors: ['too many requests'] }, 429)
+  })
 }
 
 export const hideInternalErrors: ErrorHandler = (error, c) => {
-  if (error instanceof HTTPException) return error.getResponse();
+  if (error instanceof HTTPException) return error.getResponse()
   console.error(
     JSON.stringify({
-      event: "unhandled_error",
-      requestId: c.get("requestId"),
+      event: 'unhandled_error',
+      requestId: c.get('requestId'),
       message: error.message,
     }),
-  );
-  return c.json({ errors: ["internal server error"] }, 500);
-};
+  )
+  return c.json({ errors: ['internal server error'] }, 500)
+}
 ```
 
 `Cookie` つきの応答を読ませてよいオリジンは、変わらない値なので `src/constants/index.ts` に足します。
 
 ```ts
-export const ALLOWED_ORIGINS = ["https://automationintesting.online"] as const;
+export const ALLOWED_ORIGINS = ['https://automationintesting.online'] as const
 ```
 
 ミドルウェアは、アプリの入口（`src/index.ts`）でルートより先に `app.use(...)` で登録します。
@@ -538,15 +538,15 @@ export const ALLOWED_ORIGINS = ["https://automationintesting.online"] as const;
 `src/index.ts` の先頭から、ミドルウェアの登録までの抜粋です。
 
 ```ts
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { bodyLimit } from "hono/body-limit";
-import { cors } from "hono/cors";
-import { csrf } from "hono/csrf";
-import { requestId } from "hono/request-id";
-import { secureHeaders } from "hono/secure-headers";
-import { timeout } from "hono/timeout";
-import { ALLOWED_ORIGINS } from "#/constants";
-import { hideInternalErrors, rateLimit } from "#/middleware/security.ts";
+import { OpenAPIHono } from '@hono/zod-openapi'
+import { bodyLimit } from 'hono/body-limit'
+import { cors } from 'hono/cors'
+import { csrf } from 'hono/csrf'
+import { requestId } from 'hono/request-id'
+import { secureHeaders } from 'hono/secure-headers'
+import { timeout } from 'hono/timeout'
+import { ALLOWED_ORIGINS } from '#/constants'
+import { hideInternalErrors, rateLimit } from '#/middleware/security.ts'
 import {
   ApiKeyAuthSecurityScheme,
   deleteBookingIdRoute,
@@ -558,7 +558,7 @@ import {
   postAuthValidateRoute,
   postBookingRoute,
   postMessageRoute,
-} from "#/routes";
+} from '#/routes'
 import {
   deleteBookingIdRouteHandler,
   getBookingActuatorHealthRouteHandler,
@@ -569,39 +569,39 @@ import {
   postAuthValidateRouteHandler,
   postBookingRouteHandler,
   postMessageRouteHandler,
-} from "#/handlers";
+} from '#/handlers'
 
 const app = new OpenAPIHono({
   strict: false,
   defaultHook: (result, c) => {
-    if (result.success) return undefined;
+    if (result.success) return undefined
     return c.json(
-      { errors: result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) },
+      { errors: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) },
       400,
-    );
+    )
   },
-});
+})
 
-app.use(requestId());
-app.use(secureHeaders());
-app.use(cors({ origin: [...ALLOWED_ORIGINS], credentials: true }));
-app.use(csrf({ origin: [...ALLOWED_ORIGINS] }));
+app.use(requestId())
+app.use(secureHeaders())
+app.use(cors({ origin: [...ALLOWED_ORIGINS], credentials: true }))
+app.use(csrf({ origin: [...ALLOWED_ORIGINS] }))
 app.use(
   bodyLimit({
     maxSize: 10 * 1024,
-    onError: (c) => c.json({ errors: ["request body is too large"] }, 413),
+    onError: (c) => c.json({ errors: ['request body is too large'] }, 413),
   }),
-);
-app.use(timeout(5000));
+)
+app.use(timeout(5000))
 app.use(
-  "/auth/*",
+  '/auth/*',
   rateLimit({
     windowMs: 60_000,
     limit: 30,
-    key: (c) => c.req.header("x-forwarded-for") ?? "unknown",
+    key: (c) => c.req.header('x-forwarded-for') ?? 'unknown',
   }),
-);
-app.onError(hideInternalErrors);
+)
+app.onError(hideInternalErrors)
 ```
 
 | 登録したもの                      | STRIDE | 効果                                                   |
@@ -619,43 +619,43 @@ app.onError(hideInternalErrors);
 `hideInternalErrors` は、例外を投げるルートだけを持つ小さな `Hono` に付けて確かめています。
 
 ```ts
-describe("共通のセキュリティミドルウェア", () => {
-  test("セキュリティヘッダーが付く", async () => {
-    const response = await app.request("/booking", json({}));
-    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Strict-Transport-Security")).toContain("max-age=");
-    expect(response.headers.get("X-Request-Id")).not.toBeNull();
-  });
+describe('共通のセキュリティミドルウェア', () => {
+  test('セキュリティヘッダーが付く', async () => {
+    const response = await app.request('/booking', json({}))
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(response.headers.get('Strict-Transport-Security')).toContain('max-age=')
+    expect(response.headers.get('X-Request-Id')).not.toBeNull()
+  })
 
-  test("別サイトのフォームからの POST は 403（CSRF）", async () => {
-    const response = await app.request("/booking", {
-      method: "POST",
+  test('別サイトのフォームからの POST は 403（CSRF）', async () => {
+    const response = await app.request('/booking', {
+      method: 'POST',
       headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Origin: "https://evil.example",
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: 'https://evil.example',
       },
-      body: "firstname=Mallory",
-    });
-    expect(response.status).toBe(403);
-  });
+      body: 'firstname=Mallory',
+    })
+    expect(response.status).toBe(403)
+  })
 
-  test("10KB を超えるボディは ErrorBody の 413", async () => {
-    const response = await app.request("/booking", json({ firstname: "A".repeat(20_000) }));
-    expect(response.status).toBe(413);
-    expect(await response.json()).toEqual({ errors: ["request body is too large"] });
-  });
+  test('10KB を超えるボディは ErrorBody の 413', async () => {
+    const response = await app.request('/booking', json({ firstname: 'A'.repeat(20_000) }))
+    expect(response.status).toBe(413)
+    expect(await response.json()).toEqual({ errors: ['request body is too large'] })
+  })
 
-  test("想定外のエラーでも内部情報を返さない", async () => {
+  test('想定外のエラーでも内部情報を返さない', async () => {
     const boom = new Hono()
-      .get("/boom", () => {
-        throw new Error("db password is hunter2");
+      .get('/boom', () => {
+        throw new Error('db password is hunter2')
       })
-      .onError(hideInternalErrors);
-    const response = await boom.request("/boom");
-    expect(response.status).toBe(500);
-    expect(await response.text()).not.toContain("hunter2");
-  });
-});
+      .onError(hideInternalErrors)
+    const response = await boom.request('/boom')
+    expect(response.status).toBe(500)
+    expect(await response.text()).not.toContain('hunter2')
+  })
+})
 ```
 
 #### ポイント：STRIDE とミドルウェア
@@ -874,24 +874,24 @@ export const postAuthLoginRoute = createRoute({
 不正なリクエストは、`defaultHook` によって `ErrorBody` の 400 になります。
 
 ```ts
-import { OpenAPIHono } from "@hono/zod-openapi";
-import { postAuthLoginRoute } from "#/routes";
-import { postAuthLoginRouteHandler } from "#/handlers";
+import { OpenAPIHono } from '@hono/zod-openapi'
+import { postAuthLoginRoute } from '#/routes'
+import { postAuthLoginRouteHandler } from '#/handlers'
 
 const app = new OpenAPIHono({
   strict: false,
   defaultHook: (result, c) => {
-    if (result.success) return undefined;
+    if (result.success) return undefined
     return c.json(
-      { errors: result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) },
+      { errors: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) },
       400,
-    );
+    )
   },
-});
+})
 
-export const api = app.openapi(postAuthLoginRoute, postAuthLoginRouteHandler);
+export const api = app.openapi(postAuthLoginRoute, postAuthLoginRouteHandler)
 
-export default app;
+export default app
 ```
 
 中身は「データと関数」で書きます。
@@ -912,31 +912,31 @@ export default app;
 
 ```ts
 export const COMMON_PASSWORDS = [
-  "123456",
-  "12345",
-  "123456789",
-  "password",
-  "iloveyou",
-  "princess",
-  "password1234",
-  "qwerty123456",
-] as const;
+  '123456',
+  '12345',
+  '123456789',
+  'password',
+  'iloveyou',
+  'princess',
+  'password1234',
+  'qwerty123456',
+] as const
 
-export const LOGIN_LOCKOUT = { maxFailures: 5, lockoutMs: 15 * 60 * 1000 } as const;
+export const LOGIN_LOCKOUT = { maxFailures: 5, lockoutMs: 15 * 60 * 1000 } as const
 ```
 
 失敗の型は次のとおりです（`src/errors/index.ts`）。
 
 ```ts
 export function invalidCredentials() {
-  return { type: "InvalidCredentials" } as const;
+  return { type: 'InvalidCredentials' } as const
 }
-export type InvalidCredentials = ReturnType<typeof invalidCredentials>;
+export type InvalidCredentials = ReturnType<typeof invalidCredentials>
 
 export function loginLocked(retryAfterSeconds: number) {
-  return { type: "LoginLocked", retryAfterSeconds } as const;
+  return { type: 'LoginLocked', retryAfterSeconds } as const
 }
-export type LoginLocked = ReturnType<typeof loginLocked>;
+export type LoginLocked = ReturnType<typeof loginLocked>
 ```
 
 ロックの判断は domain の純粋関数にします（`src/domain/auth.ts` の抜粋。`isAuthenticated` は既存の auth API と同じです）。
@@ -947,24 +947,24 @@ export const IsLockedOutInput = z
   .object({
     failure: z
       .object({
-        count: z.int().min(1).meta({ description: "続けて失敗した回数", example: 5 }),
+        count: z.int().min(1).meta({ description: '続けて失敗した回数', example: 5 }),
         since: z
           .int()
           .min(0)
-          .meta({ description: "最初に失敗した時刻（エポックミリ秒）", example: 1794484800000 }),
+          .meta({ description: '最初に失敗した時刻（エポックミリ秒）', example: 1794484800000 }),
       })
       .readonly()
       .meta({
-        description: "ログインの失敗の記録",
+        description: 'ログインの失敗の記録',
         example: { count: 5, since: 1794484800000 },
       }),
-    now: z.int().min(0).meta({ description: "今の時刻（エポックミリ秒）", example: 1794484860000 }),
+    now: z.int().min(0).meta({ description: '今の時刻（エポックミリ秒）', example: 1794484860000 }),
   })
   .readonly()
   .meta({
-    description: "ログインをロックしているかを確かめる入力",
+    description: 'ログインをロックしているかを確かめる入力',
     example: { failure: { count: 5, since: 1794484800000 }, now: 1794484860000 },
-  });
+  })
 
 /**
  * 失敗が続いたユーザー名のログインを、ロックしているかを確かめる（第11章）。
@@ -980,32 +980,32 @@ export function isLockedOut(input: z.infer<typeof IsLockedOutInput>) {
   return (
     input.failure.count >= LOGIN_LOCKOUT.maxFailures &&
     input.now - input.failure.since < LOGIN_LOCKOUT.lockoutMs
-  );
+  )
 }
 
 export const MakeFailureInput = z
   .object({
     previous: z
       .object({
-        count: z.int().min(1).meta({ description: "続けて失敗した回数", example: 1 }),
+        count: z.int().min(1).meta({ description: '続けて失敗した回数', example: 1 }),
         since: z
           .int()
           .min(0)
-          .meta({ description: "最初に失敗した時刻（エポックミリ秒）", example: 1794484800000 }),
+          .meta({ description: '最初に失敗した時刻（エポックミリ秒）', example: 1794484800000 }),
       })
       .readonly()
       .exactOptional()
       .meta({
-        description: "これまでの失敗の記録。初めての失敗なら省く",
+        description: 'これまでの失敗の記録。初めての失敗なら省く',
         example: { count: 1, since: 1794484800000 },
       }),
-    now: z.int().min(0).meta({ description: "今の時刻（エポックミリ秒）", example: 1794484860000 }),
+    now: z.int().min(0).meta({ description: '今の時刻（エポックミリ秒）', example: 1794484860000 }),
   })
   .readonly()
   .meta({
-    description: "ログインの失敗を記録に足す入力",
+    description: 'ログインの失敗を記録に足す入力',
     example: { previous: { count: 1, since: 1794484800000 }, now: 1794484860000 },
-  });
+  })
 
 /**
  * ログインの失敗を1回足した記録を作る。ロックの時間を過ぎた古い記録は数え直す。
@@ -1018,11 +1018,11 @@ export const MakeFailureInput = z
  * makeFailure({ previous: { count: 1, since: 0 }, now: 60_000 }) // { count: 2, since: 0 }
  */
 export function makeFailure(input: z.infer<typeof MakeFailureInput>) {
-  const { previous, now } = input;
+  const { previous, now } = input
   if (previous === undefined || now - previous.since >= LOGIN_LOCKOUT.lockoutMs) {
-    return { count: 1, since: now } as const;
+    return { count: 1, since: now } as const
   }
-  return { count: previous.count + 1, since: previous.since } as const;
+  return { count: previous.count + 1, since: previous.since } as const
 }
 
 export const MakeRetryAfterSecondsInput = z
@@ -1030,14 +1030,14 @@ export const MakeRetryAfterSecondsInput = z
     since: z
       .int()
       .min(0)
-      .meta({ description: "最初に失敗した時刻（エポックミリ秒）", example: 1794484800000 }),
-    now: z.int().min(0).meta({ description: "今の時刻（エポックミリ秒）", example: 1794484860000 }),
+      .meta({ description: '最初に失敗した時刻（エポックミリ秒）', example: 1794484800000 }),
+    now: z.int().min(0).meta({ description: '今の時刻（エポックミリ秒）', example: 1794484860000 }),
   })
   .readonly()
   .meta({
-    description: "ロックが解けるまでの秒数を求める入力",
+    description: 'ロックが解けるまでの秒数を求める入力',
     example: { since: 1794484800000, now: 1794484860000 },
-  });
+  })
 
 /**
  * ロックが解けるまでの秒数（Retry-After ヘッダの値）を求める。
@@ -1049,7 +1049,7 @@ export const MakeRetryAfterSecondsInput = z
  * makeRetryAfterSeconds({ since: 0, now: 60_000 }) // 840
  */
 export function makeRetryAfterSeconds(input: z.infer<typeof MakeRetryAfterSecondsInput>) {
-  return Math.ceil((input.since + LOGIN_LOCKOUT.lockoutMs - input.now) / 1000);
+  return Math.ceil((input.since + LOGIN_LOCKOUT.lockoutMs - input.now) / 1000)
 }
 ```
 
@@ -1058,38 +1058,38 @@ export function makeRetryAfterSeconds(input: z.infer<typeof MakeRetryAfterSecond
 弱いパスワードなら例外になり、アプリはそもそも起動しません。
 
 ````ts
-import { env } from "node:process";
-import * as z from "zod";
+import { env } from 'node:process'
+import * as z from 'zod'
 
-import { COMMON_PASSWORDS } from "#/constants";
+import { COMMON_PASSWORDS } from '#/constants'
 
 const AdminSettingsSchema = z
   .object({
-    username: z.string().min(1).meta({ description: "管理者のユーザー名", example: "admin" }),
+    username: z.string().min(1).meta({ description: '管理者のユーザー名', example: 'admin' }),
     password: z
       .string()
       .min(12)
       .refine(
         (password) => !COMMON_PASSWORDS.some((common) => common === password.toLowerCase()),
-        "password is too common",
+        'password is too common',
       )
-      .meta({ description: "管理者のパスワード", example: "correct-horse-battery" }),
+      .meta({ description: '管理者のパスワード', example: 'correct-horse-battery' }),
   })
   .readonly()
   .meta({
-    description: "起動時に環境変数から読む管理者の設定",
-    example: { username: "admin", password: "correct-horse-battery" },
-  });
+    description: '起動時に環境変数から読む管理者の設定',
+    example: { username: 'admin', password: 'correct-horse-battery' },
+  })
 
 const adminSettings = AdminSettingsSchema.parse({
   username: env.ADMIN_USERNAME,
   password: env.ADMIN_PASSWORD,
-});
+})
 
 export const ReadAdminSettingsInput = z
   .object({})
   .readonly()
-  .meta({ description: "管理者の設定を読む入力（項目はない）", example: {} });
+  .meta({ description: '管理者の設定を読む入力（項目はない）', example: {} })
 
 /**
  * 起動時に検証した管理者の資格情報を返す。
@@ -1106,20 +1106,20 @@ export const ReadAdminSettingsInput = z
  * @returns 管理者の資格情報
  */
 export function readAdminSettings(input: z.infer<typeof ReadAdminSettingsInput>) {
-  void input;
-  return adminSettings;
+  void input
+  return adminSettings
 }
 ````
 
 時刻は呼ぶたびに変わるので、読むのは services です（`src/services/clock.ts`）。
 
 ````ts
-import * as z from "zod";
+import * as z from 'zod'
 
 export const CurrentTimeInput = z
   .object({})
   .readonly()
-  .meta({ description: "今の時刻を読む入力（項目はない）", example: {} });
+  .meta({ description: '今の時刻を読む入力（項目はない）', example: {} })
 
 /**
  * 今の時刻を読む。時刻は呼ぶたびに変わるので、domain ではなくここで読む。
@@ -1133,8 +1133,8 @@ export const CurrentTimeInput = z
  * @returns 今の時刻（エポックミリ秒）
  */
 export function currentTime(input: z.infer<typeof CurrentTimeInput>) {
-  void input;
-  return Date.now();
+  void input
+  return Date.now()
 }
 ````
 
@@ -1142,18 +1142,18 @@ export function currentTime(input: z.infer<typeof CurrentTimeInput>) {
 トークンは、既存の auth API のように16文字に切り詰めず、UUID の32文字をそのまま使います。
 
 ````ts
-import * as z from "zod";
+import * as z from 'zod'
 
-type Failure = { readonly count: number; readonly since: number };
+type Failure = { readonly count: number; readonly since: number }
 
-const failures = new Map<string, Failure>();
+const failures = new Map<string, Failure>()
 
-const tokens = new Set<string>();
+const tokens = new Set<string>()
 
 export const ReadFailureInput = z
-  .object({ username: z.string().meta({ description: "ユーザー名", example: "admin" }) })
+  .object({ username: z.string().meta({ description: 'ユーザー名', example: 'admin' }) })
   .readonly()
-  .meta({ description: "ログインの失敗の記録を読む入力", example: { username: "admin" } });
+  .meta({ description: 'ログインの失敗の記録を読む入力', example: { username: 'admin' } })
 
 /**
  * ユーザー名ごとのログインの失敗の記録を読む。
@@ -1169,28 +1169,28 @@ export const ReadFailureInput = z
  * @returns 失敗の記録。なければ undefined
  */
 export function readFailure(input: z.infer<typeof ReadFailureInput>) {
-  return failures.get(input.username);
+  return failures.get(input.username)
 }
 
 export const SaveFailureInput = z
   .object({
-    username: z.string().meta({ description: "ユーザー名", example: "admin" }),
+    username: z.string().meta({ description: 'ユーザー名', example: 'admin' }),
     failure: z
       .object({
-        count: z.int().min(1).meta({ description: "続けて失敗した回数", example: 1 }),
+        count: z.int().min(1).meta({ description: '続けて失敗した回数', example: 1 }),
         since: z
           .int()
           .min(0)
-          .meta({ description: "最初に失敗した時刻（エポックミリ秒）", example: 1794484800000 }),
+          .meta({ description: '最初に失敗した時刻（エポックミリ秒）', example: 1794484800000 }),
       })
       .readonly()
-      .meta({ description: "失敗の記録", example: { count: 1, since: 1794484800000 } }),
+      .meta({ description: '失敗の記録', example: { count: 1, since: 1794484800000 } }),
   })
   .readonly()
   .meta({
-    description: "ログインの失敗の記録を保存する入力",
-    example: { username: "admin", failure: { count: 1, since: 1794484800000 } },
-  });
+    description: 'ログインの失敗の記録を保存する入力',
+    example: { username: 'admin', failure: { count: 1, since: 1794484800000 } },
+  })
 
 /**
  * ユーザー名ごとのログインの失敗の記録を保存する。
@@ -1205,14 +1205,14 @@ export const SaveFailureInput = z
  * @returns 保存した失敗の記録
  */
 export function saveFailure(input: z.infer<typeof SaveFailureInput>) {
-  failures.set(input.username, input.failure);
-  return input.failure;
+  failures.set(input.username, input.failure)
+  return input.failure
 }
 
 export const ClearFailureInput = z
-  .object({ username: z.string().meta({ description: "ユーザー名", example: "admin" }) })
+  .object({ username: z.string().meta({ description: 'ユーザー名', example: 'admin' }) })
   .readonly()
-  .meta({ description: "ログインの失敗の記録を消す入力", example: { username: "admin" } });
+  .meta({ description: 'ログインの失敗の記録を消す入力', example: { username: 'admin' } })
 
 /**
  * ログインに成功したユーザー名の、失敗の記録を消す。
@@ -1226,13 +1226,13 @@ export const ClearFailureInput = z
  * @returns 記録があって消せたら true
  */
 export function clearFailure(input: z.infer<typeof ClearFailureInput>) {
-  return failures.delete(input.username);
+  return failures.delete(input.username)
 }
 
 export const IssueTokenInput = z
   .object({})
   .readonly()
-  .meta({ description: "新しいトークンを発行する入力（項目はない）", example: {} });
+  .meta({ description: '新しいトークンを発行する入力（項目はない）', example: {} })
 
 /**
  * 新しいトークンを発行して覚える。UUID の 122 ビット分を切り詰めずに使う。
@@ -1246,10 +1246,10 @@ export const IssueTokenInput = z
  * @returns 発行したトークン（ブランド型）
  */
 export function issueToken(input: z.infer<typeof IssueTokenInput>) {
-  void input;
-  const token = z.string().brand<"AuthToken">().parse(crypto.randomUUID().replaceAll("-", ""));
-  tokens.add(token);
-  return token;
+  void input
+  const token = z.string().brand<'AuthToken'>().parse(crypto.randomUUID().replaceAll('-', ''))
+  tokens.add(token)
+  return token
 }
 ````
 
@@ -1288,14 +1288,14 @@ export function issueToken(input: z.infer<typeof IssueTokenInput>) {
  * @returns 発行したトークン。InvalidCredentials / LoginLocked で失敗する
  */
 export function createToken(input: z.infer<typeof CreateTokenInput>) {
-  const { username } = input.credentials;
-  const now = AuthService.currentTime({});
-  const failure = AuthService.readFailure({ username });
+  const { username } = input.credentials
+  const now = AuthService.currentTime({})
+  const failure = AuthService.readFailure({ username })
   if (failure !== undefined && AuthDomain.isLockedOut({ failure, now })) {
-    return err(loginLocked(AuthDomain.makeRetryAfterSeconds({ since: failure.since, now })));
+    return err(loginLocked(AuthDomain.makeRetryAfterSeconds({ since: failure.since, now })))
   }
 
-  const registered = AuthService.readAdminSettings({});
+  const registered = AuthService.readAdminSettings({})
   if (!AuthDomain.isAuthenticated({ registered, given: input.credentials })) {
     AuthService.saveFailure({
       username,
@@ -1303,15 +1303,15 @@ export function createToken(input: z.infer<typeof CreateTokenInput>) {
         ...(failure === undefined ? {} : { previous: failure }),
         now,
       }),
-    });
+    })
     console.warn(
-      JSON.stringify({ event: "login_failed", username, at: new Date(now).toISOString() }),
-    );
-    return err(invalidCredentials());
+      JSON.stringify({ event: 'login_failed', username, at: new Date(now).toISOString() }),
+    )
+    return err(invalidCredentials())
   }
 
-  AuthService.clearFailure({ username });
-  return ok(AuthService.issueToken({}));
+  AuthService.clearFailure({ username })
+  return ok(AuthService.issueToken({}))
 }
 ````
 
@@ -1319,10 +1319,10 @@ export function createToken(input: z.infer<typeof CreateTokenInput>) {
 429 の `Retry-After` ヘッダーは、`c.json()` の第3引数で付けます。
 
 ````ts
-import type { RouteHandler } from "@hono/zod-openapi";
-import { setCookie } from "hono/cookie";
-import { postAuthLoginRoute, TokenSchema } from "#/routes";
-import * as AuthUseCase from "#/usecases";
+import type { RouteHandler } from '@hono/zod-openapi'
+import { setCookie } from 'hono/cookie'
+import { postAuthLoginRoute, TokenSchema } from '#/routes'
+import * as AuthUseCase from '#/usecases'
 
 /**
  * `POST /auth/login` ハンドラ。ログインしてトークンを発行する。失敗が続くと 429 を返す（第11章）。
@@ -1349,30 +1349,30 @@ import * as AuthUseCase from "#/usecases";
  * ```
  */
 export const postAuthLoginRouteHandler: RouteHandler<typeof postAuthLoginRoute> = async (c) => {
-  const data = c.req.valid("json");
+  const data = c.req.valid('json')
   return AuthUseCase.createToken({ credentials: data }).match(
     (token) => {
-      setCookie(c, "token", token, {
-        path: "/",
+      setCookie(c, 'token', token, {
+        path: '/',
         httpOnly: true,
         secure: true,
-        sameSite: "Strict",
+        sameSite: 'Strict',
         maxAge: 60 * 60,
-      });
-      return c.json(TokenSchema.parse({ token }), 200);
+      })
+      return c.json(TokenSchema.parse({ token }), 200)
     },
     (error) => {
       switch (error.type) {
-        case "InvalidCredentials":
-          return c.json({ errors: ["invalid username or password"] }, 403);
-        case "LoginLocked":
-          return c.json({ errors: ["too many failed logins"] }, 429, {
-            "Retry-After": String(error.retryAfterSeconds),
-          });
+        case 'InvalidCredentials':
+          return c.json({ errors: ['invalid username or password'] }, 403)
+        case 'LoginLocked':
+          return c.json({ errors: ['too many failed logins'] }, 429, {
+            'Retry-After': String(error.retryAfterSeconds),
+          })
       }
     },
-  );
-};
+  )
+}
 ````
 
 対策を確かめるテストは次のとおりです（`test/ch11/secure-auth.test.ts`）。
@@ -1380,68 +1380,68 @@ export const postAuthLoginRouteHandler: RouteHandler<typeof postAuthLoginRoute> 
 そこで `vi.stubEnv` で環境変数を決め、`vi.resetModules()` のあとに `import('#/index.ts')` でアプリを読み込み直します。
 
 ```ts
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 const json = (body: unknown): RequestInit => ({
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: typeof body === "string" ? body : JSON.stringify(body),
-});
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: typeof body === 'string' ? body : JSON.stringify(body),
+})
 
 const startAuthApi = async (password: string) => {
-  vi.resetModules();
-  vi.stubEnv("ADMIN_USERNAME", "admin");
-  vi.stubEnv("ADMIN_PASSWORD", password);
-  const { default: app } = await import("#/index.ts");
-  return app;
-};
+  vi.resetModules()
+  vi.stubEnv('ADMIN_USERNAME', 'admin')
+  vi.stubEnv('ADMIN_PASSWORD', password)
+  const { default: app } = await import('#/index.ts')
+  return app
+}
 
 afterEach(() => {
-  vi.unstubAllEnvs();
-});
+  vi.unstubAllEnvs()
+})
 
-describe("auth API（なりすまし）", () => {
-  test("よく使われるパスワードでは起動できない", async () => {
-    await expect(startAuthApi("password")).rejects.toThrow("Too small");
-    await expect(startAuthApi("Password1234")).rejects.toThrow("password is too common");
-  });
+describe('auth API（なりすまし）', () => {
+  test('よく使われるパスワードでは起動できない', async () => {
+    await expect(startAuthApi('password')).rejects.toThrow('Too small')
+    await expect(startAuthApi('Password1234')).rejects.toThrow('password is too common')
+  })
 
-  test("5回失敗すると、正しいパスワードでも Retry-After つきの 429 になる", async () => {
-    const app = await startAuthApi("correct-horse-battery");
+  test('5回失敗すると、正しいパスワードでも Retry-After つきの 429 になる', async () => {
+    const app = await startAuthApi('correct-horse-battery')
     for (const i of [1, 2, 3, 4, 5]) {
       const response = await app.request(
-        "/auth/login",
-        json({ username: "admin", password: `guess${i}` }),
-      );
-      expect(response.status).toBe(403);
+        '/auth/login',
+        json({ username: 'admin', password: `guess${i}` }),
+      )
+      expect(response.status).toBe(403)
     }
     const response = await app.request(
-      "/auth/login",
-      json({ username: "admin", password: "correct-horse-battery" }),
-    );
-    expect(response.status).toBe(429);
-    expect(response.headers.get("Retry-After")).toBe("900");
-    expect(await response.json()).toEqual({ errors: ["too many failed logins"] });
-  });
+      '/auth/login',
+      json({ username: 'admin', password: 'correct-horse-battery' }),
+    )
+    expect(response.status).toBe(429)
+    expect(response.headers.get('Retry-After')).toBe('900')
+    expect(await response.json()).toEqual({ errors: ['too many failed logins'] })
+  })
 
-  test("token の Cookie に HttpOnly、Secure、SameSite=Strict が付く", async () => {
-    const app = await startAuthApi("correct-horse-battery");
+  test('token の Cookie に HttpOnly、Secure、SameSite=Strict が付く', async () => {
+    const app = await startAuthApi('correct-horse-battery')
     const response = await app.request(
-      "/auth/login",
-      json({ username: "admin", password: "correct-horse-battery" }),
-    );
-    const cookie = response.headers.get("Set-Cookie") ?? "";
-    expect(cookie).toMatch(/HttpOnly/);
-    expect(cookie).toMatch(/Secure/);
-    expect(cookie).toMatch(/SameSite=Strict/);
-  });
-});
+      '/auth/login',
+      json({ username: 'admin', password: 'correct-horse-battery' }),
+    )
+    const cookie = response.headers.get('Set-Cookie') ?? ''
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/Secure/)
+    expect(cookie).toMatch(/SameSite=Strict/)
+  })
+})
 ```
 
 ロックの判断は純粋関数なので、時刻を値として渡して確かめられます（`src/domain/auth.test.ts`）。
 
 ```ts
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from 'vitest'
 
 import {
   IsLockedOutInput,
@@ -1449,34 +1449,34 @@ import {
   MakeFailureInput,
   makeFailure,
   makeRetryAfterSeconds,
-} from "./auth.ts";
+} from './auth.ts'
 
-const minutes = (n: number) => n * 60 * 1000;
+const minutes = (n: number) => n * 60 * 1000
 
-describe("isLockedOut", () => {
+describe('isLockedOut', () => {
   test.each([
     [4, minutes(1), false],
     [5, minutes(1), true],
     [5, minutes(15), false],
-  ] as const)("%i 回失敗して %i ミリ秒後なら %s", (count, now, expected) => {
+  ] as const)('%i 回失敗して %i ミリ秒後なら %s', (count, now, expected) => {
     expect(isLockedOut(IsLockedOutInput.parse({ failure: { count, since: 0 }, now }))).toBe(
       expected,
-    );
-  });
-});
+    )
+  })
+})
 
-describe("makeFailure", () => {
-  test("ロックの時間を過ぎた古い記録は数え直す", () => {
-    const input = MakeFailureInput.parse({ previous: { count: 5, since: 0 }, now: minutes(15) });
-    expect(makeFailure(input)).toEqual({ count: 1, since: minutes(15) });
-  });
-});
+describe('makeFailure', () => {
+  test('ロックの時間を過ぎた古い記録は数え直す', () => {
+    const input = MakeFailureInput.parse({ previous: { count: 5, since: 0 }, now: minutes(15) })
+    expect(makeFailure(input)).toEqual({ count: 1, since: minutes(15) })
+  })
+})
 
-describe("makeRetryAfterSeconds", () => {
-  test("最初の失敗から1分後なら、あと 840 秒", () => {
-    expect(makeRetryAfterSeconds({ since: 0, now: minutes(1) })).toBe(840);
-  });
-});
+describe('makeRetryAfterSeconds', () => {
+  test('最初の失敗から1分後なら、あと 840 秒', () => {
+    expect(makeRetryAfterSeconds({ since: 0, now: minutes(1) })).toBe(840)
+  })
+})
 ```
 
 #### ポイント：脅威ツリーとコード
@@ -1502,20 +1502,20 @@ describe("makeRetryAfterSeconds", () => {
 `mitigation` には、対策と、それを確かめる自動チェックを書きます。
 
 ```ts
-type Score = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+type Score = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 
 type Threat = {
-  readonly name: string;
-  readonly stride: "S" | "T" | "R" | "I" | "D" | "E";
+  readonly name: string
+  readonly stride: 'S' | 'T' | 'R' | 'I' | 'D' | 'E'
   readonly dread: {
-    readonly damage: Score;
-    readonly reproducibility: Score;
-    readonly exploitability: Score;
-    readonly affectedUsers: Score;
-    readonly discoverability: Score;
-  };
-  readonly mitigation: string;
-};
+    readonly damage: Score
+    readonly reproducibility: Score
+    readonly exploitability: Score
+    readonly affectedUsers: Score
+    readonly discoverability: Score
+  }
+  readonly mitigation: string
+}
 
 const dreadScore = ({ dread }: Threat) =>
   (dread.damage +
@@ -1523,12 +1523,12 @@ const dreadScore = ({ dread }: Threat) =>
     dread.exploitability +
     dread.affectedUsers +
     dread.discoverability) /
-  5;
+  5
 
 export const threats = [
   {
-    name: "SQL インジェクションで特権情報を暴き、アプリケーションを停止させる",
-    stride: "D",
+    name: 'SQL インジェクションで特権情報を暴き、アプリケーションを停止させる',
+    stride: 'D',
     dread: {
       damage: 7,
       reproducibility: 8,
@@ -1537,11 +1537,11 @@ export const threats = [
       discoverability: 8,
     },
     mitigation:
-      "TypeSpec の制約から生成した Zod で入力を検証する / fuzz テスト（test/ch11/security.test.ts）",
+      'TypeSpec の制約から生成した Zod で入力を検証する / fuzz テスト（test/ch11/security.test.ts）',
   },
   {
-    name: "よく使われるパスワードで管理者になりすます",
-    stride: "S",
+    name: 'よく使われるパスワードで管理者になりすます',
+    stride: 'S',
     dread: {
       damage: 8,
       reproducibility: 10,
@@ -1549,11 +1549,11 @@ export const threats = [
       affectedUsers: 10,
       discoverability: 9,
     },
-    mitigation: "パスワードの強さの確認とログイン失敗のロック / 力任せテスト",
+    mitigation: 'パスワードの強さの確認とログイン失敗のロック / 力任せテスト',
   },
   {
-    name: "auth API にログがなく、トークンの改竄を否認される",
-    stride: "R",
+    name: 'auth API にログがなく、トークンの改竄を否認される',
+    stride: 'R',
     dread: {
       damage: 4,
       reproducibility: 6,
@@ -1561,14 +1561,14 @@ export const threats = [
       affectedUsers: 3,
       discoverability: 4,
     },
-    mitigation: "requestId と構造化ログ（第12章）",
+    mitigation: 'requestId と構造化ログ（第12章）',
   },
-] as const satisfies readonly Threat[];
+] as const satisfies readonly Threat[]
 
 for (const threat of threats.toSorted((a, b) => dreadScore(b) - dreadScore(a))) {
   console.info(
     `${dreadScore(threat).toFixed(1)} [${threat.stride}] ${threat.name} -> ${threat.mitigation}`,
-  );
+  )
 }
 ```
 
@@ -1849,33 +1849,33 @@ export const RoomIdSchema = z
 TypeSpec の `@useAuth` で「認証が要る」とした op が、実装でも認証なしでは通らないことを確かめるテストです。
 
 ```ts
-describe("OpenAPI ドキュメントの security が実装で守られている", () => {
+describe('OpenAPI ドキュメントの security が実装で守られている', () => {
   const doc = app.getOpenAPIDocument({
-    openapi: "3.0.0",
-    info: { title: "restful-booker-platform", version: "1.0.0" },
-  });
+    openapi: '3.0.0',
+    info: { title: 'restful-booker-platform', version: '1.0.0' },
+  })
   const secured = Object.entries(doc.paths ?? {}).flatMap(([path, item]) =>
-    (["get", "post", "put", "delete"] as const).flatMap((method) => {
-      const security = item?.[method]?.security ?? [];
-      const required = security.length > 0 && security.every((req) => Object.keys(req).length > 0);
-      return required ? [{ method, path }] : [];
+    (['get', 'post', 'put', 'delete'] as const).flatMap((method) => {
+      const security = item?.[method]?.security ?? []
+      const required = security.length > 0 && security.every((req) => Object.keys(req).length > 0)
+      return required ? [{ method, path }] : []
     }),
-  );
+  )
 
-  test("認証が要る op がドキュメントに載っている", () => {
+  test('認証が要る op がドキュメントに載っている', () => {
     expect(secured).toEqual([
-      { method: "get", path: "/booking" },
-      { method: "delete", path: "/booking/{id}" },
-    ]);
-  });
+      { method: 'get', path: '/booking' },
+      { method: 'delete', path: '/booking/{id}' },
+    ])
+  })
 
-  test.each(secured)("$method $path はトークンなしでは 401 か 403", async ({ method, path }) => {
-    const response = await app.request(path.replaceAll(/\{[^}]+\}/g, "1"), {
+  test.each(secured)('$method $path はトークンなしでは 401 か 403', async ({ method, path }) => {
+    const response = await app.request(path.replaceAll(/\{[^}]+\}/g, '1'), {
       method: method.toUpperCase(),
-    });
-    expect([401, 403]).toContain(response.status);
-  });
-});
+    })
+    expect([401, 403]).toContain(response.status)
+  })
+})
 ```
 
 `@useAuth(NoAuth)` から生成されたルートは `security: [{}]`（認証なしでもよい）になります。
@@ -1929,34 +1929,34 @@ Intruder の「ペイロードを差し替えてステータスコードと長�
 0番目のリクエストは、本と同じく正しいパスワードで送ります。
 
 ```ts
-import app from "#/index.ts";
+import app from '#/index.ts'
 
 const passwords = [
-  "",
-  "123456",
-  "12345",
-  "123456789",
-  "password",
-  "iloveyou",
-  "princess",
-  "michelle",
-] as const;
+  '',
+  '123456',
+  '12345',
+  '123456789',
+  'password',
+  'iloveyou',
+  'princess',
+  'michelle',
+] as const
 
 const row = (...cells: readonly (string | number)[]) =>
   cells
     .map((cell) => String(cell).padEnd(11))
-    .join("")
-    .trimEnd();
+    .join('')
+    .trimEnd()
 
-console.info(row("Request", "Payload", "Status", "Length"));
+console.info(row('Request', 'Payload', 'Status', 'Length'))
 for (const [i, password] of passwords.entries()) {
-  const response = await app.request("/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username: "admin", password: i === 0 ? "password" : password }),
-  });
-  const length = (await response.text()).length;
-  console.info(row(i, password, response.status, length));
+  const response = await app.request('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: i === 0 ? 'password' : password }),
+  })
+  const length = (await response.text()).length
+  console.info(row(i, password, response.status, length))
 }
 ```
 
@@ -1984,62 +1984,62 @@ Vitest の `test.each` で書き、`test/ch11/security.test.ts` に置きます�
 ```ts
 const FUZZ = [
   "1' OR '1'='1",
-  "1; DROP TABLE bookings",
-  "-1",
-  "0",
-  "1e309",
-  "９",
-  "%00",
-  "A".repeat(5000),
-];
+  '1; DROP TABLE bookings',
+  '-1',
+  '0',
+  '1e309',
+  '９',
+  '%00',
+  'A'.repeat(5000),
+]
 
-describe("入力検証（不正改竄・サービス妨害）", () => {
+describe('入力検証（不正改竄・サービス妨害）', () => {
   test.each(FUZZ)(
-    "GET /booking/summary?roomid=%s は 400 を返し、500 にならない",
+    'GET /booking/summary?roomid=%s は 400 を返し、500 にならない',
     async (roomid) => {
-      const response = await app.request(`/booking/summary?roomid=${encodeURIComponent(roomid)}`);
-      expect(response.status).toBe(400);
+      const response = await app.request(`/booking/summary?roomid=${encodeURIComponent(roomid)}`)
+      expect(response.status).toBe(400)
     },
-  );
+  )
 
-  test.each(FUZZ)("POST /message/ の本文に %s を入れても 500 にならない", async (payload) => {
+  test.each(FUZZ)('POST /message/ の本文に %s を入れても 500 にならない', async (payload) => {
     const response = await app.request(
-      "/message/",
+      '/message/',
       json({
         name: payload,
-        email: "test@example.com",
+        email: 'test@example.com',
         phone: payload,
         subject: payload,
         description: payload,
       }),
-    );
-    expect(response.status).toBeLessThan(500);
-  });
-});
+    )
+    expect(response.status).toBeLessThan(500)
+  })
+})
 ```
 
 壊れた JSON と、上限を超える長さのパスワードは、11.1.3 の auth API のテスト（`test/ch11/secure-auth.test.ts`）で確かめます。
 
 ```ts
-describe("auth API（不正改竄・サービス妨害）", () => {
-  test("壊れた JSON は 400 になる", async () => {
-    const app = await startAuthApi("correct-horse-battery");
-    const response = await app.request("/auth/login", json('{"username": "admin",'));
-    expect(response.status).toBe(400);
-  });
+describe('auth API（不正改竄・サービス妨害）', () => {
+  test('壊れた JSON は 400 になる', async () => {
+    const app = await startAuthApi('correct-horse-battery')
+    const response = await app.request('/auth/login', json('{"username": "admin",'))
+    expect(response.status).toBe(400)
+  })
 
-  test("上限を超える長さのパスワードは 400 になる（TypeSpec の @maxLength(128)）", async () => {
-    const app = await startAuthApi("correct-horse-battery");
+  test('上限を超える長さのパスワードは 400 になる（TypeSpec の @maxLength(128)）', async () => {
+    const app = await startAuthApi('correct-horse-battery')
     const response = await app.request(
-      "/auth/login",
-      json({ username: "admin", password: "A".repeat(129) }),
-    );
-    expect(response.status).toBe(400);
+      '/auth/login',
+      json({ username: 'admin', password: 'A'.repeat(129) }),
+    )
+    expect(response.status).toBe(400)
     expect(await response.json()).toEqual({
-      errors: ["password: Too big: expected string to have <=128 characters"],
-    });
-  });
-});
+      errors: ['password: Too big: expected string to have <=128 characters'],
+    })
+  })
+})
 ```
 
 #### ポイント：探索テスト
@@ -2075,50 +2075,50 @@ SpotBugs の `HTTPONLY_COOKIE` と `INSECURE_COOKIE` にあたるルールはな
 
 ```js
 const REQUIRED = [
-  ["httpOnly", "HTTPONLY_COOKIE"],
-  ["secure", "INSECURE_COOKIE"],
-];
+  ['httpOnly', 'HTTPONLY_COOKIE'],
+  ['secure', 'INSECURE_COOKIE'],
+]
 
 function isTrueOption(options, name) {
   return (
-    options?.type === "ObjectExpression" &&
+    options?.type === 'ObjectExpression' &&
     options.properties.some(
       (property) =>
-        property.type === "Property" &&
-        property.key.type === "Identifier" &&
+        property.type === 'Property' &&
+        property.key.type === 'Identifier' &&
         property.key.name === name &&
-        property.value.type === "Literal" &&
+        property.value.type === 'Literal' &&
         property.value.value === true,
     )
-  );
+  )
 }
 
 const plugin = {
-  meta: { name: "cookie" },
+  meta: { name: 'cookie' },
   rules: {
-    "secure-attributes": {
-      meta: { docs: { description: "setCookie must set httpOnly: true and secure: true" } },
+    'secure-attributes': {
+      meta: { docs: { description: 'setCookie must set httpOnly: true and secure: true' } },
       create(context) {
         return {
           CallExpression(node) {
-            if (node.callee.type !== "Identifier" || node.callee.name !== "setCookie") return;
-            const options = node.arguments[3];
+            if (node.callee.type !== 'Identifier' || node.callee.name !== 'setCookie') return
+            const options = node.arguments[3]
             for (const [name, bug] of REQUIRED) {
               if (!isTrueOption(options, name)) {
                 context.report({
                   node,
                   message: `setCookie には ${name}: true を指定する（${bug}）`,
-                });
+                })
               }
             }
           },
-        };
+        }
       },
     },
   },
-};
+}
 
-export default plugin;
+export default plugin
 ```
 
 `vite.config.ts` では、プラグインを `jsPlugins` に足し、`src/**` にルールを当てます。

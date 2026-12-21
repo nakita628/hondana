@@ -1,5 +1,5 @@
 ---
-title: "第6章 Web API テストの自動化（TypeScript 版）"
+title: '第6章 Web API テストの自動化（TypeScript 版）'
 ---
 
 [第6章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part2/chapter06.md)に出てくる Java（JUnit 5 + REST Assured + Jackson）の例を、TypeScript（Vitest + `fetch`）に置き換えて解説します。
@@ -52,17 +52,17 @@ TypeScript 版では、次の3段階でテスト対象の API を作っていま
 hono-takibi の設定は次のとおりです（`hono-takibi.config.ts`）。
 
 ```ts
-import { defineConfig } from "hono-takibi";
+import { defineConfig } from 'hono-takibi'
 
 export default defineConfig({
-  input: "main.tsp",
-  output: "./src/routes/index.ts",
-  pathAlias: "#/",
+  input: 'main.tsp',
+  output: './src/routes/index.ts',
+  pathAlias: '#/',
   exportSchemas: true,
   exportSecuritySchemes: true,
   readonly: true,
   template: { routeHandler: true },
-});
+})
 ```
 
 - `output` の `src/routes/index.ts` は生成物で、手で編集しない。API を変えるときは `main.tsp` を直して `pnpm generate` する。
@@ -287,22 +287,22 @@ TypeScript 版では、`describe` がクラスに、`test` が `@Test` つきの
 本では外部のサイトを使いますが、ここではテスト対象の API を `beforeAll` で起動します。
 
 ```ts
-import { afterAll, beforeAll, describe, test } from "vitest";
-import { PORTS, type Running, startApi } from "#/platform.ts";
+import { afterAll, beforeAll, describe, test } from 'vitest'
+import { PORTS, type Running, startApi } from '#/platform.ts'
 
-let platform: Running;
+let platform: Running
 
 beforeAll(async () => {
-  platform = await startApi(PORTS.booking);
-});
+  platform = await startApi(PORTS.booking)
+})
 
 afterAll(async () => {
-  await platform.close();
-});
+  await platform.close()
+})
 
-describe("BookingApiIT", () => {
-  test("getBookingSummaryShouldReturn200", async () => {});
-});
+describe('BookingApiIT', () => {
+  test('getBookingSummaryShouldReturn200', async () => {})
+})
 ```
 
 - `test` に渡した関数が、実行できるチェックとして Vitest に登録される。
@@ -329,14 +329,14 @@ TypeScript 版の最初の段階は次のようになります。
 
 ```ts
 export class BookingApi {
-  private readonly apiUrl: string;
+  private readonly apiUrl: string
 
   constructor(baseUrl: string) {
-    this.apiUrl = `${baseUrl}/booking/`;
+    this.apiUrl = `${baseUrl}/booking/`
   }
 
   getBookingSummary() {
-    return fetch(`${this.apiUrl}summary?roomid=1`);
+    return fetch(`${this.apiUrl}summary?roomid=1`)
   }
 }
 ```
@@ -608,20 +608,20 @@ assertEquals(200, response.getStatusCode());
 TypeScript 版は次のとおりです。
 
 ```ts
-let bookingApi: BookingApi;
+let bookingApi: BookingApi
 
 beforeAll(async () => {
-  platform = await startApi(PORTS.booking);
-  bookingApi = new BookingApi(platform.url);
-});
+  platform = await startApi(PORTS.booking)
+  bookingApi = new BookingApi(platform.url)
+})
 
-describe("BookingApiIT", () => {
-  test("getBookingSummaryShouldReturn200", async () => {
-    const response = await bookingApi.getBookingSummary();
+describe('BookingApiIT', () => {
+  test('getBookingSummaryShouldReturn200', async () => {
+    const response = await bookingApi.getBookingSummary()
 
-    expect(response.status).toBe(200);
-  });
-});
+    expect(response.status).toBe(200)
+  })
+})
 ```
 
 - `response.getStatusCode()` は `response.status` になる。
@@ -633,7 +633,7 @@ describe("BookingApiIT", () => {
 #### 空のチェックの作成（POST）
 
 ```ts
-test("postBookingReturns201", async () => {});
+test('postBookingReturns201', async () => {})
 ```
 
 #### POJO の作成
@@ -658,26 +658,26 @@ TypeScript 版では、POJO は型の定義だけで済みます（`test/support
 
 ```ts
 export type BookingDates = {
-  checkin: string;
-  checkout: string;
-};
+  checkin: string
+  checkout: string
+}
 
 export type Booking = {
-  roomid?: number;
-  firstname: string;
-  lastname: string;
-  totalprice?: number;
-  depositpaid: boolean;
-  bookingdates: BookingDates;
-  additionalneeds?: string;
-  email?: string;
-  phone?: string;
-};
+  roomid?: number
+  firstname: string
+  lastname: string
+  totalprice?: number
+  depositpaid: boolean
+  bookingdates: BookingDates
+  additionalneeds?: string
+  email?: string
+  phone?: string
+}
 ```
 
 ```ts
 export const localDate = (year: number, month: number, day: number): string =>
-  `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 ```
 
 - `@JsonProperty`、コンストラクタ、ゲッターはどれも要らない。TypeScript のオブジェクトは、`JSON.stringify` でそのまま JSON になるからである。
@@ -689,16 +689,16 @@ export const localDate = (year: number, month: number, day: number): string =>
 ペイロードを作る部分は次のようになります。
 
 ```ts
-test("postBookingReturns201", async () => {
+test('postBookingReturns201', async () => {
   const payload: Booking = {
     roomid: 1,
-    firstname: "Mark",
-    lastname: "Winteringham",
+    firstname: 'Mark',
+    lastname: 'Winteringham',
     depositpaid: true,
     bookingdates: { checkin: localDate(2021, 1, 1), checkout: localDate(2021, 1, 3) },
-    additionalneeds: "Breakfast",
-  };
-});
+    additionalneeds: 'Breakfast',
+  }
+})
 ```
 
 - Java の `new Booking(1, "Mark", ...)` と違い、オブジェクトリテラルではキーの名前が見えるので、引数の順序を間違えることがない。
@@ -736,9 +736,9 @@ TypeScript 版は次のとおりです（`test/support/requests.ts` から抜粋
 
 ```ts
 const json = (body: unknown): RequestInit => ({
-  headers: { "Content-Type": "application/json" },
+  headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
-});
+})
 ```
 
 ```ts
@@ -754,20 +754,20 @@ postBooking(payload: Booking) {
 #### レスポンスのアサーション
 
 ```ts
-test("postBookingReturns201", async () => {
+test('postBookingReturns201', async () => {
   const payload: Booking = {
     roomid: 1,
-    firstname: "Mark",
-    lastname: "Winteringham",
+    firstname: 'Mark',
+    lastname: 'Winteringham',
     depositpaid: true,
     bookingdates: { checkin: localDate(2021, 1, 1), checkout: localDate(2021, 1, 3) },
-    additionalneeds: "Breakfast",
-  };
+    additionalneeds: 'Breakfast',
+  }
 
-  const response = await bookingApi.postBooking(payload);
+  const response = await bookingApi.postBooking(payload)
 
-  expect(response.status).toBe(201);
-});
+  expect(response.status).toBe(201)
+})
 ```
 
 受け付ける側の `POST /booking` は、TypeSpec の `Booking` モデルと `createBooking` op から生成しています（`main.tsp` から抜粋）。
@@ -1029,7 +1029,7 @@ export function isValidStay(input: z.infer<typeof IsValidStayInput>) {
 `false` のときに返す説明は、`src/constants/index.ts` の定数です。
 
 ```ts
-export const STAY_RULE_VIOLATION = "bookingdates.checkout: checkout must be after checkin" as const;
+export const STAY_RULE_VIOLATION = 'bookingdates.checkout: checkout must be after checkin' as const
 ```
 
 - `@minLength(3)` と `@maxLength(18)` は `.min(3).max(18)` に、省略可能なプロパティ（`roomid?`）は `.exactOptional()` になる。`roomid` は、スカラー `RoomId` から生成された `RoomIdSchema` を使う。
@@ -1059,16 +1059,16 @@ POST /booking/（checkout が checkin より前）
 #### 最初のチェックの作成
 
 ```ts
-test("deleteBookingReturns202", async () => {
+test('deleteBookingReturns202', async () => {
   const payload: Booking = {
     roomid: 1,
-    firstname: "Mark",
-    lastname: "Winteringham",
+    firstname: 'Mark',
+    lastname: 'Winteringham',
     depositpaid: true,
     bookingdates: { checkin: localDate(2021, 2, 1), checkout: localDate(2021, 2, 3) },
-    additionalneeds: "Breakfast",
-  };
-});
+    additionalneeds: 'Breakfast',
+  }
+})
 ```
 
 #### レスポンスをパースするための POJO の作成
@@ -1093,14 +1093,14 @@ TypeScript 版は次のとおりです。
 
 ```ts
 export type BookingResponse = {
-  bookingid: number;
-  booking: Booking;
-};
+  bookingid: number
+  booking: Booking
+}
 ```
 
 ```ts
-const bookingResponse = await bookingApi.postBooking(payload);
-const createdBookingResponse = (await bookingResponse.json()) as BookingResponse;
+const bookingResponse = await bookingApi.postBooking(payload)
+const createdBookingResponse = (await bookingResponse.json()) as BookingResponse
 ```
 
 - `response.as(BookingResponse.class)` は `(await response.json()) as BookingResponse` になる。
@@ -1135,13 +1135,13 @@ TypeScript 版は次のとおりです（`test/support/payloads.ts` から抜粋
 
 ```ts
 export type Auth = {
-  username: string;
-  password: string;
-};
+  username: string
+  password: string
+}
 
 export type AuthResponse = {
-  token: string;
-};
+  token: string
+}
 ```
 
 - `AuthResponse` は、本ではコードが示されないもう1つの POJO である。第8章で使う。
@@ -1189,11 +1189,11 @@ export class BookingApi extends BaseApi {
 ```ts
 export class AuthApi extends BaseApi {
   private get apiUrl() {
-    return `${this.baseUrl}/auth/`;
+    return `${this.baseUrl}/auth/`
   }
 
   postAuth(payload: Auth) {
-    return fetch(`${this.apiUrl}login`, { method: "POST", ...json(payload) });
+    return fetch(`${this.apiUrl}login`, { method: 'POST', ...json(payload) })
   }
 }
 ```
@@ -1224,8 +1224,8 @@ assertEquals(202, deleteResponse.getStatusCode());
 export const getCookie = (response: Response, name: string): string | undefined =>
   response.headers
     .getSetCookie()
-    .map((c) => c.split(";")[0]?.split("=") ?? [])
-    .find(([key]) => key === name)?.[1];
+    .map((c) => c.split(';')[0]?.split('=') ?? [])
+    .find(([key]) => key === name)?.[1]
 ```
 
 削除のリクエストは `BookingApi` に追加します。
@@ -1242,30 +1242,30 @@ deleteBooking(id: number, tokenValue: string) {
 完成したチェックは次のとおりです（`test/ch06/booking-api.it.test.ts` から抜粋）。
 
 ```ts
-test("deleteBookingReturns202", async () => {
+test('deleteBookingReturns202', async () => {
   const payload: Booking = {
     roomid: 1,
-    firstname: "Mark",
-    lastname: "Winteringham",
+    firstname: 'Mark',
+    lastname: 'Winteringham',
     depositpaid: true,
     bookingdates: { checkin: localDate(2021, 2, 1), checkout: localDate(2021, 2, 3) },
-    additionalneeds: "Breakfast",
-  };
+    additionalneeds: 'Breakfast',
+  }
 
-  const bookingResponse = await bookingApi.postBooking(payload);
-  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse;
+  const bookingResponse = await bookingApi.postBooking(payload)
+  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse
 
-  const authResponse = await authApi.postAuth({ username: "admin", password: "password" });
-  const authToken = getCookie(authResponse, "token");
-  expect(authToken).toBeDefined();
+  const authResponse = await authApi.postAuth({ username: 'admin', password: 'password' })
+  const authToken = getCookie(authResponse, 'token')
+  expect(authToken).toBeDefined()
 
   const deleteResponse = await bookingApi.deleteBooking(
     createdBookingResponse.bookingid,
-    authToken ?? "",
-  );
+    authToken ?? '',
+  )
 
-  expect(deleteResponse.status).toBe(202);
-});
+  expect(deleteResponse.status).toBe(202)
+})
 ```
 
 このチェックでは、booking API が削除の前に auth API（3004 番）へトークンを問い合わせます。
@@ -1273,16 +1273,16 @@ test("deleteBookingReturns202", async () => {
 
 ```ts
 beforeAll(async () => {
-  platform = await startApi(PORTS.booking);
-  auth = await startApi(PORTS.auth);
-  bookingApi = new BookingApi(platform.url);
-  authApi = new AuthApi(platform.url);
-});
+  platform = await startApi(PORTS.booking)
+  auth = await startApi(PORTS.auth)
+  bookingApi = new BookingApi(platform.url)
+  authApi = new AuthApi(platform.url)
+})
 
 afterAll(async () => {
-  await platform.close();
-  await auth.close();
-});
+  await platform.close()
+  await auth.close()
+})
 ```
 
 - `AuthApi` も 3000 番（`platform.url`）に向けている。アプリは1つで、どのポートでも auth API のルートに応えるからである。3004 番は、booking API が `src/services/clients.ts` の URL で問い合わせるために起動している。
@@ -1688,12 +1688,12 @@ DELETE /booking/1（auth API に問い合わせられない）
 > ```ts
 > export const postCharacterQuery = (url: string) =>
 >   fetch(url, {
->     method: "POST",
->     headers: { "Content-Type": "application/json" },
+>     method: 'POST',
+>     headers: { 'Content-Type': 'application/json' },
 >     body: JSON.stringify({
->       query: "query Character { character(id: 1) { name created } }",
+>       query: 'query Character { character(id: 1) { name created } }',
 >     }),
->   });
+>   })
 > ```
 
 ### 6.3.4 インテグレーションテストとしての自動チェックの実行

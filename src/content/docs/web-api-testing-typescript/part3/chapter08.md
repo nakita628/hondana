@@ -1,5 +1,5 @@
 ---
-title: "第8章 高度な Web API オートメーション（TypeScript 版）"
+title: '第8章 高度な Web API オートメーション（TypeScript 版）'
 ---
 
 [第8章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part3/chapter08.md)に出てくる Java（Cucumber-JVM、WireMock、Spring Boot、Maven）の例を、TypeScript に置き換えて解説します。
@@ -79,10 +79,10 @@ TypeScript 版では、プロジェクト直下の `cucumber.js` がこのクラ
 
 ```js
 export default {
-  paths: ["features/**/*.feature"],
-  import: ["features/**/*.ts"],
-  format: ["progress"],
-};
+  paths: ['features/**/*.feature'],
+  import: ['features/**/*.ts'],
+  format: ['progress'],
+}
 ```
 
 | Java                               | TypeScript 版                          |
@@ -148,19 +148,19 @@ TypeScript 版では、`features/step-definitions/booking-reports.steps.ts` に�
 最初の段階は次のとおりです。
 
 ```ts
-import { Given, Then, When } from "@cucumber/cucumber";
+import { Given, Then, When } from '@cucumber/cucumber'
 
-Given("I have multiple bookings", function () {
-  return "pending";
-});
+Given('I have multiple bookings', function () {
+  return 'pending'
+})
 
-When("I ask for a report on my total earnings", function () {
-  return "pending";
-});
+When('I ask for a report on my total earnings', function () {
+  return 'pending'
+})
 
-Then("I will receive a total amount based on all my bookings", function () {
-  return "pending";
-});
+Then('I will receive a total amount based on all my bookings', function () {
+  return 'pending'
+})
 ```
 
 - `@Given("...")` アノテーションは、`Given('...', 関数)` という関数呼び出しになる。フレーズでシナリオの行と結びつける点は同じである。
@@ -191,31 +191,31 @@ public void i_have_multiple_bookings() {
 TypeScript 版は次のとおりです（`features/step-definitions/booking-reports.steps.ts` から抜粋）。
 
 ```ts
-import assert from "node:assert/strict";
-import { Given, Then, When } from "@cucumber/cucumber";
-import { PORTS } from "#/platform.ts";
-import { type Booking, localDate, type Total } from "../../test/support/payloads.ts";
-import { BookingApi } from "../../test/support/requests.ts";
+import assert from 'node:assert/strict'
+import { Given, Then, When } from '@cucumber/cucumber'
+import { PORTS } from '#/platform.ts'
+import { type Booking, localDate, type Total } from '../../test/support/payloads.ts'
+import { BookingApi } from '../../test/support/requests.ts'
 
-const bookingApi = new BookingApi(`http://localhost:${PORTS.booking}`);
-let totalResponse: Response;
+const bookingApi = new BookingApi(`http://localhost:${PORTS.booking}`)
+let totalResponse: Response
 
-Given("I have multiple bookings", async () => {
-  const dates = { checkin: localDate(2021, 1, 1), checkout: localDate(2021, 3, 1) };
+Given('I have multiple bookings', async () => {
+  const dates = { checkin: localDate(2021, 1, 1), checkout: localDate(2021, 3, 1) }
 
   const payloadOne: Booking = {
-    firstname: "Mark",
-    lastname: "Winteringham",
+    firstname: 'Mark',
+    lastname: 'Winteringham',
     totalprice: 200,
     depositpaid: true,
     bookingdates: dates,
-    additionalneeds: "Breakfast",
-  };
-  const payloadTwo: Booking = { ...payloadOne };
+    additionalneeds: 'Breakfast',
+  }
+  const payloadTwo: Booking = { ...payloadOne }
 
-  await bookingApi.postBooking(payloadOne);
-  await bookingApi.postBooking(payloadTwo);
-});
+  await bookingApi.postBooking(payloadOne)
+  await bookingApi.postBooking(payloadTwo)
+})
 ```
 
 - モジュールのトップレベルの `bookingApi` と `totalResponse` が、Java 版の `BookingReportsStepDefs` のフィールドにあたる。
@@ -247,14 +247,14 @@ public void i_will_receive_a_total_amount_based_on_all_my_bookings() {
 TypeScript 版は次のとおりです（`features/step-definitions/booking-reports.steps.ts` から抜粋）。
 
 ```ts
-When("I ask for a report on my total earnings", async () => {
-  totalResponse = await bookingApi.getTotal();
-});
+When('I ask for a report on my total earnings', async () => {
+  totalResponse = await bookingApi.getTotal()
+})
 
-Then("I will receive a total amount based on all my bookings", async () => {
-  const { total } = (await totalResponse.json()) as Total;
-  assert.equal(total, 400);
-});
+Then('I will receive a total amount based on all my bookings', async () => {
+  const { total } = (await totalResponse.json()) as Total
+  assert.equal(total, 400)
+})
 ```
 
 `Total` の POJO は型になり、`getTotal` は第8章で `BookingApi` に追加します。
@@ -262,8 +262,8 @@ Then("I will receive a total amount based on all my bookings", async () => {
 
 ```ts
 export type Total = {
-  total: number;
-};
+  total: number
+}
 ```
 
 ```ts
@@ -287,18 +287,18 @@ TypeScript 版では、`features/support/hooks.ts` の `BeforeAll` で booking A
 そのため、ルートを追加する前は2つ目の失敗になります。
 
 ```ts
-import { AfterAll, BeforeAll } from "@cucumber/cucumber";
-import { PORTS, type Running, startApi } from "#/platform.ts";
+import { AfterAll, BeforeAll } from '@cucumber/cucumber'
+import { PORTS, type Running, startApi } from '#/platform.ts'
 
-let booking: Running;
+let booking: Running
 
 BeforeAll(async () => {
-  booking = await startApi(PORTS.booking);
-});
+  booking = await startApi(PORTS.booking)
+})
 
 AfterAll(async () => {
-  await booking.close();
-});
+  await booking.close()
+})
 ```
 
 - 本の `BookingApi` は `http://localhost:3000/booking/` に向くので、booking API を 3000 番（`PORTS.booking`）で起動しておく。
@@ -839,21 +839,21 @@ TypeScript 版は次のようになります。
 TypeScript 版の auth API は、トークンを本文と Cookie の両方で返すので、どちらの書き方でも動きます。
 
 ```ts
-test("deleteBookingReturns202", async () => {
-  const bookingResponse = await bookingApi.postBooking(payload);
-  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse;
+test('deleteBookingReturns202', async () => {
+  const bookingResponse = await bookingApi.postBooking(payload)
+  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse
 
   const authResponse = (await (
-    await authApi.postAuth({ username: "admin", password: "password" })
-  ).json()) as AuthResponse;
+    await authApi.postAuth({ username: 'admin', password: 'password' })
+  ).json()) as AuthResponse
 
   const deleteResponse = await bookingApi.deleteBooking(
     createdBookingResponse.bookingid,
     authResponse.token,
-  );
+  )
 
-  expect(deleteResponse.status).toBe(202);
-});
+  expect(deleteResponse.status).toBe(202)
+})
 ```
 
 - このチェックは、booking API の削除が auth API の `/auth/validate` に依存している（図8-1）。
@@ -869,9 +869,9 @@ auth API は起動しないので、3004 番ポートは空いたままです。
 
 ```ts
 beforeAll(async () => {
-  booking = await startApi(PORTS.booking);
-  bookingApi = new BookingApi(booking.url);
-});
+  booking = await startApi(PORTS.booking)
+  bookingApi = new BookingApi(booking.url)
+})
 ```
 
 #### 新しいオートメーションコードのセットアップ
@@ -889,14 +889,14 @@ assertEquals(202, deleteResponse.getStatusCode());
 TypeScript 版の最初の段階は次のとおりです。
 
 ```ts
-test("deleteBookingReturns202WithMocks", async () => {
-  const bookingResponse = await bookingApi.postBooking(payload);
-  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse;
+test('deleteBookingReturns202WithMocks', async () => {
+  const bookingResponse = await bookingApi.postBooking(payload)
+  const createdBookingResponse = (await bookingResponse.json()) as BookingResponse
 
-  const deleteResponse = await bookingApi.deleteBooking(createdBookingResponse.bookingid, "abc123");
+  const deleteResponse = await bookingApi.deleteBooking(createdBookingResponse.bookingid, 'abc123')
 
-  expect(deleteResponse.status).toBe(202);
-});
+  expect(deleteResponse.status).toBe(202)
+})
 ```
 
 - この段階では、booking API が 3004 番ポートに接続できず、`requestTokenValidation` の `fetch` が reject される。`requestTokenValidation` はそれを例外にせず、失敗 `AuthUnavailable` として返す。ハンドラはそれを 503 にするので、チェックは `expected 503 to be 202` で失敗する。
@@ -968,26 +968,26 @@ TypeScript 版は次のとおりです（`test/ch08/booking-api-with-mocks.it.te
 `WireMockServer` にあたるのが、MSW の `setupServer()` です。
 
 ```ts
-const authUrl = `http://localhost:${PORTS.auth}`;
+const authUrl = `http://localhost:${PORTS.auth}`
 
-const authMock = setupServer();
+const authMock = setupServer()
 
-let booking: Running;
-let bookingApi: BookingApi;
+let booking: Running
+let bookingApi: BookingApi
 
 beforeAll(async () => {
-  authMock.listen({ onUnhandledFrame: "bypass" });
-  booking = await startApi(PORTS.booking);
-  await waitForApi(`${booking.url}/booking/actuator/health`, 20);
-  bookingApi = new BookingApi(booking.url);
-});
+  authMock.listen({ onUnhandledFrame: 'bypass' })
+  booking = await startApi(PORTS.booking)
+  await waitForApi(`${booking.url}/booking/actuator/health`, 20)
+  bookingApi = new BookingApi(booking.url)
+})
 
-afterEach(() => authMock.resetHandlers());
+afterEach(() => authMock.resetHandlers())
 
 afterAll(async () => {
-  authMock.close();
-  await booking.close();
-});
+  authMock.close()
+  await booking.close()
+})
 ```
 
 - `authMock.start()` は `authMock.listen()`、`authMock.stop()` は `authMock.close()` にあたる。
@@ -1022,12 +1022,12 @@ TypeScript 版は次のとおりです。
 ```ts
 authMock.use(
   http.post(`${authUrl}/auth/validate`, async ({ request }) => {
-    const body = (await request.json()) as { token?: string };
-    return body.token === "abc123"
+    const body = (await request.json()) as { token?: string }
+    return body.token === 'abc123'
       ? new HttpResponse(null, { status: 200 })
-      : new HttpResponse(null, { status: 404 });
+      : new HttpResponse(null, { status: 404 })
   }),
-);
+)
 ```
 
 | WireMock                                  | MSW                                       | 内容                                           |
@@ -1100,65 +1100,65 @@ TypeScript 版でも同じ形にしたいときは、auth API のモックを Ho
 WireMock や MSW のような追加の依存は要りません。
 
 ```ts
-import { OpenAPIHono, type z } from "@hono/zod-openapi";
-import { z as zod } from "zod";
-import { postAuthLoginRoute, postAuthValidateRoute } from "#/routes";
+import { OpenAPIHono, type z } from '@hono/zod-openapi'
+import { z as zod } from 'zod'
+import { postAuthLoginRoute, postAuthValidateRoute } from '#/routes'
 
 type Token = z.infer<
-  (typeof postAuthValidateRoute)["request"]["body"]["content"]["application/json"]["schema"]
->;
+  (typeof postAuthValidateRoute)['request']['body']['content']['application/json']['schema']
+>
 
 export type AuthMockStubs = {
-  validTokens: readonly string[];
-  loginToken: string;
-};
+  validTokens: readonly string[]
+  loginToken: string
+}
 
 export type ReceivedRequest = {
-  method: string;
-  path: string;
-  body: unknown;
-};
+  method: string
+  path: string
+  body: unknown
+}
 
-const defaultStubs: AuthMockStubs = { validTokens: ["abc123"], loginToken: "abc123" };
+const defaultStubs: AuthMockStubs = { validTokens: ['abc123'], loginToken: 'abc123' }
 
 export const createAuthMock = (initial: Partial<AuthMockStubs> = {}) => {
-  let stubs: AuthMockStubs = { ...defaultStubs, ...initial };
-  const received: ReceivedRequest[] = [];
+  let stubs: AuthMockStubs = { ...defaultStubs, ...initial }
+  const received: ReceivedRequest[] = []
 
   const app = new OpenAPIHono({
     strict: false,
     defaultHook: (result, c) => {
-      if (result.success) return undefined;
+      if (result.success) return undefined
       return c.json(
-        { errors: result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) },
+        { errors: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) },
         400,
-      );
+      )
     },
   })
     .openapi(postAuthLoginRoute, (c) => {
-      received.push({ method: "POST", path: c.req.path, body: c.req.valid("json") });
-      return c.json({ token: zod.string().brand<"AuthToken">().parse(stubs.loginToken) }, 200);
+      received.push({ method: 'POST', path: c.req.path, body: c.req.valid('json') })
+      return c.json({ token: zod.string().brand<'AuthToken'>().parse(stubs.loginToken) }, 200)
     })
     .openapi(postAuthValidateRoute, (c) => {
-      const body: Token = c.req.valid("json");
-      received.push({ method: "POST", path: c.req.path, body });
+      const body: Token = c.req.valid('json')
+      received.push({ method: 'POST', path: c.req.path, body })
       return stubs.validTokens.includes(body.token)
         ? c.body(null, 200)
-        : c.json({ errors: ["token is invalid"] }, 403);
-    });
+        : c.json({ errors: ['token is invalid'] }, 403)
+    })
 
   return {
     app,
     received,
     stub: (next: Partial<AuthMockStubs>) => {
-      stubs = { ...stubs, ...next };
+      stubs = { ...stubs, ...next }
     },
     reset: () => {
-      stubs = { ...defaultStubs, ...initial };
-      received.length = 0;
+      stubs = { ...defaultStubs, ...initial }
+      received.length = 0
     },
-  };
-};
+  }
+}
 ```
 
 - 生成された `postAuthLoginRoute` と `postAuthValidateRoute` にハンドラを付けている。本物の auth API（`src/handlers/auth.ts`）と同じルートなので、パスとリクエスト本文の検証は本物と同じになる。
@@ -1194,12 +1194,12 @@ auth API の代わりにするなら 3004 番で起動しますが、ここで�
 起動に使ったのは、一時ディレクトリに置いた次のスクリプトです（`node` で実行）。
 
 ```ts
-import { start } from "#/platform.ts";
-import { createAuthMock } from "../test/mocks/auth-mock.ts";
+import { start } from '#/platform.ts'
+import { createAuthMock } from '../test/mocks/auth-mock.ts'
 
-const authMock = createAuthMock();
-const running = await start(authMock.app, 4204);
-console.info(`auth mock listening on ${running.url}`);
+const authMock = createAuthMock()
+const running = await start(authMock.app, 4204)
+console.info(`auth mock listening on ${running.url}`)
 ```
 
 <!-- prettier-ignore -->
@@ -1236,66 +1236,66 @@ HTTP/1.1 200 OK
 booking API から使うチェックは次のとおりです（`test/ch08/booking-api-with-auth-mock.it.test.ts`）。
 
 ```ts
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
-import { PORTS, type Running, start, startApi } from "#/platform.ts";
-import { createAuthMock } from "../mocks/auth-mock.ts";
-import { type Booking, type BookingResponse, localDate } from "../support/payloads.ts";
-import { BookingApi } from "../support/requests.ts";
-import { waitForApi } from "../support/wait-for-api.ts";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { PORTS, type Running, start, startApi } from '#/platform.ts'
+import { createAuthMock } from '../mocks/auth-mock.ts'
+import { type Booking, type BookingResponse, localDate } from '../support/payloads.ts'
+import { BookingApi } from '../support/requests.ts'
+import { waitForApi } from '../support/wait-for-api.ts'
 
-const authMock = createAuthMock();
+const authMock = createAuthMock()
 
-let auth: Running;
-let booking: Running;
-let bookingApi: BookingApi;
+let auth: Running
+let booking: Running
+let bookingApi: BookingApi
 
 beforeAll(async () => {
-  auth = await start(authMock.app, PORTS.auth);
-  booking = await startApi(PORTS.booking);
-  await waitForApi(`${booking.url}/booking/actuator/health`, 20);
-  bookingApi = new BookingApi(booking.url);
-});
+  auth = await start(authMock.app, PORTS.auth)
+  booking = await startApi(PORTS.booking)
+  await waitForApi(`${booking.url}/booking/actuator/health`, 20)
+  bookingApi = new BookingApi(booking.url)
+})
 
-afterEach(() => authMock.reset());
+afterEach(() => authMock.reset())
 
 afterAll(async () => {
-  await booking.close();
-  await auth.close();
-});
+  await booking.close()
+  await auth.close()
+})
 
 const payload: Booking = {
   roomid: 1,
-  firstname: "Mark",
-  lastname: "Winteringham",
+  firstname: 'Mark',
+  lastname: 'Winteringham',
   depositpaid: true,
   bookingdates: { checkin: localDate(2021, 2, 1), checkout: localDate(2021, 2, 3) },
-  additionalneeds: "Breakfast",
-};
+  additionalneeds: 'Breakfast',
+}
 
 const createBooking = async () =>
-  ((await (await bookingApi.postBooking(payload)).json()) as BookingResponse).bookingid;
+  ((await (await bookingApi.postBooking(payload)).json()) as BookingResponse).bookingid
 
-describe("BookingApiIT（手作りの auth API モック）", () => {
-  test("deleteBookingReturns202WithMocks", async () => {
-    authMock.stub({ validTokens: ["abc123"] });
+describe('BookingApiIT（手作りの auth API モック）', () => {
+  test('deleteBookingReturns202WithMocks', async () => {
+    authMock.stub({ validTokens: ['abc123'] })
 
-    const deleteResponse = await bookingApi.deleteBooking(await createBooking(), "abc123");
+    const deleteResponse = await bookingApi.deleteBooking(await createBooking(), 'abc123')
 
-    expect(deleteResponse.status).toBe(202);
+    expect(deleteResponse.status).toBe(202)
     expect(authMock.received).toEqual([
-      { method: "POST", path: "/auth/validate", body: { token: "abc123" } },
-    ]);
-  });
+      { method: 'POST', path: '/auth/validate', body: { token: 'abc123' } },
+    ])
+  })
 
-  test("deleteBookingReturns403WhenTokenIsNotStubbed", async () => {
-    authMock.stub({ validTokens: [] });
+  test('deleteBookingReturns403WhenTokenIsNotStubbed', async () => {
+    authMock.stub({ validTokens: [] })
 
-    const deleteResponse = await bookingApi.deleteBooking(await createBooking(), "abc123");
+    const deleteResponse = await bookingApi.deleteBooking(await createBooking(), 'abc123')
 
-    expect(deleteResponse.status).toBe(403);
-    expect(await deleteResponse.json()).toEqual({ errors: ["token is missing or invalid"] });
-  });
-});
+    expect(deleteResponse.status).toBe(403)
+    expect(await deleteResponse.json()).toEqual({ errors: ['token is missing or invalid'] })
+  })
+})
 ```
 
 - このファイルは、WireMock 版にいちばん近い形である。本物の auth API の代わりに、手作りのモックを 3004 番で起動する。MSW と違い、別プロセスの booking API から呼ばれても応答できる。
@@ -1386,11 +1386,11 @@ export function startApi(port: number): Promise<Running> {
 
 ```ts
 beforeAll(async () => {
-  authMock.listen({ onUnhandledFrame: "bypass" });
-  booking = await startApi(PORTS.booking);
-  await waitForApi(`${booking.url}/booking/actuator/health`, 20);
-  bookingApi = new BookingApi(booking.url);
-});
+  authMock.listen({ onUnhandledFrame: 'bypass' })
+  booking = await startApi(PORTS.booking)
+  await waitForApi(`${booking.url}/booking/actuator/health`, 20)
+  bookingApi = new BookingApi(booking.url)
+})
 ```
 
 | Spring Boot のアノテーション         | TypeScript 版                                                            |
@@ -1508,13 +1508,13 @@ TypeScript 版は次のとおりです（`test/support/wait-for-api.ts`）。
 export const waitForApi = async (url: string, timeoutLimit: number): Promise<void> => {
   for (let remaining = timeoutLimit; remaining > 0; remaining--) {
     try {
-      const response = await fetch(url);
-      if (response.status === 200) return;
+      const response = await fetch(url)
+      if (response.status === 200) return
     } catch {}
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000))
   }
-  throw new Error("Unable to connect to Web API");
-};
+  throw new Error('Unable to connect to Web API')
+}
 ```
 
 - テスト対象の API が起動して 200 を返すまで、1秒おきに最大 `timeoutLimit` 回待つ。
@@ -1527,17 +1527,17 @@ export const waitForApi = async (url: string, timeoutLimit: number): Promise<voi
 `test/ch08/booking-api-with-mocks.it.test.ts` では、本と同じく `beforeAll` から呼び出しています（8.3.1 の抜粋）。
 
 ```ts
-await waitForApi(`${booking.url}/booking/actuator/health`, 20);
+await waitForApi(`${booking.url}/booking/actuator/health`, 20)
 ```
 
 本当に分割型にする場合は、チェック側で API を起動せず、URL を環境変数で受け取ります。
 
 ```ts
-const bookingUrl = process.env.BOOKING_URL ?? `http://localhost:${PORTS.booking}`;
+const bookingUrl = process.env.BOOKING_URL ?? `http://localhost:${PORTS.booking}`
 
 beforeAll(async () => {
-  await waitForApi(`${bookingUrl}/booking/actuator/health`, 20);
-});
+  await waitForApi(`${bookingUrl}/booking/actuator/health`, 20)
+})
 ```
 
 パイプラインでは、API を先にバックグラウンドで起動してからチェックを実行します。

@@ -1,5 +1,5 @@
 ---
-title: "第10章 パフォーマンステスト（TypeScript 版）"
+title: '第10章 パフォーマンステスト（TypeScript 版）'
 ---
 
 [第10章の要約](https://github.com/takibilab/tsundoku/blob/main/web-api-testing/part3/chapter10.md)に出てくる例を、TypeScript で書き直したものです。
@@ -64,35 +64,35 @@ k6 では、ランプアッププロファイルを `scenarios` の `executor` �
 ユーザーフローのスクリプトは同じまま、このオブジェクトだけを切り替えます。
 
 ```ts
-import type { Scenario } from "k6/options";
+import type { Scenario } from 'k6/options'
 
 export const profiles = {
-  baseline: { executor: "per-vu-iterations", vus: 1, iterations: 20, maxDuration: "30m" },
+  baseline: { executor: 'per-vu-iterations', vus: 1, iterations: 20, maxDuration: '30m' },
   load: {
-    executor: "ramping-vus",
+    executor: 'ramping-vus',
     startVUs: 0,
     stages: [
-      { duration: "2m", target: 2 },
-      { duration: "8m", target: 2 },
+      { duration: '2m', target: 2 },
+      { duration: '8m', target: 2 },
     ],
   },
   stress: {
-    executor: "ramping-vus",
+    executor: 'ramping-vus',
     startVUs: 0,
     stages: [
-      { duration: "5m", target: 40 },
-      { duration: "5m", target: 80 },
-      { duration: "5m", target: 160 },
-      { duration: "2m", target: 0 },
+      { duration: '5m', target: 40 },
+      { duration: '5m', target: 80 },
+      { duration: '5m', target: 160 },
+      { duration: '2m', target: 0 },
     ],
   },
-  soak: { executor: "constant-vus", vus: 2, duration: "8h" },
-} as const satisfies Record<string, Scenario>;
+  soak: { executor: 'constant-vus', vus: 2, duration: '8h' },
+} as const satisfies Record<string, Scenario>
 
-export type Profile = keyof typeof profiles;
+export type Profile = keyof typeof profiles
 
 export const isProfile = (name: string | undefined): name is Profile =>
-  name !== undefined && Object.hasOwn(profiles, name);
+  name !== undefined && Object.hasOwn(profiles, name)
 ```
 
 | プロファイル | 負荷のかけ方                                                     |
@@ -134,16 +134,16 @@ k6 run -e PROFILE=stress perf/admin-makes-a-booking.ts
 性能目標は、k6 の `thresholds` にそのまま書けます（10.2.2 のスクリプトの抜粋）。
 
 ```ts
-const profile = isProfile(__ENV.PROFILE) ? __ENV.PROFILE : "load";
+const profile = isProfile(__ENV.PROFILE) ? __ENV.PROFILE : 'load'
 
 export const options: Options = {
   scenarios: { admin_makes_a_booking: profiles[profile] },
   thresholds: {
-    http_req_failed: ["rate<0.05"],
-    checks: ["rate>0.95"],
-    "http_req_duration{name:POST /booking/}": ["p(90)<2000"],
+    http_req_failed: ['rate<0.05'],
+    checks: ['rate>0.95'],
+    'http_req_duration{name:POST /booking/}': ['p(90)<2000'],
   },
-};
+}
 ```
 
 | しきい値                                   | 意味                                                                        |
@@ -347,35 +347,35 @@ domain の `src/domain/metrics.ts` は次のとおりです。
 プロセスの値は読むたびに変わるので、domain では読まず、入力として受け取ります。
 
 ```ts
-import * as z from "zod";
+import * as z from 'zod'
 
 export const MakeServerMetricsInput = z
   .object({
     residentMemoryBytes: z
       .int()
       .min(0)
-      .meta({ description: "プロセスの常駐メモリ（バイト）", example: 52428800 }),
+      .meta({ description: 'プロセスの常駐メモリ（バイト）', example: 52428800 }),
     heapUsedBytes: z
       .int()
       .min(0)
-      .meta({ description: "V8 のヒープの使用量（バイト）", example: 20971520 }),
+      .meta({ description: 'V8 のヒープの使用量（バイト）', example: 20971520 }),
     cpuUserMicroseconds: z
       .int()
       .min(0)
-      .meta({ description: "起動からのユーザー CPU 時間（マイクロ秒）", example: 1250000 }),
+      .meta({ description: '起動からのユーザー CPU 時間（マイクロ秒）', example: 1250000 }),
     cpuSystemMicroseconds: z
       .int()
       .min(0)
-      .meta({ description: "起動からのシステム CPU 時間（マイクロ秒）", example: 310000 }),
+      .meta({ description: '起動からのシステム CPU 時間（マイクロ秒）', example: 310000 }),
     eventLoopDelayP99Nanoseconds: z.number().min(0).meta({
-      description: "前回の取得からのイベントループの遅延の 99 パーセンタイル（ナノ秒）",
+      description: '前回の取得からのイベントループの遅延の 99 パーセンタイル（ナノ秒）',
       example: 12500000,
     }),
-    uptimeSeconds: z.number().min(0).meta({ description: "起動してからの秒数", example: 3600 }),
+    uptimeSeconds: z.number().min(0).meta({ description: '起動してからの秒数', example: 3600 }),
   })
   .readonly()
   .meta({
-    description: "プロセスから読み取った値をサーバー KPI にする入力",
+    description: 'プロセスから読み取った値をサーバー KPI にする入力',
     example: {
       residentMemoryBytes: 52428800,
       heapUsedBytes: 20971520,
@@ -384,7 +384,7 @@ export const MakeServerMetricsInput = z
       eventLoopDelayP99Nanoseconds: 12500000,
       uptimeSeconds: 3600,
     },
-  });
+  })
 
 /**
  * プロセスから読み取った値を、TypeSpec の ServerMetrics の形と単位にする（第10章）。
@@ -408,7 +408,7 @@ export function makeServerMetrics(input: z.infer<typeof MakeServerMetricsInput>)
     cpuSystemMicroseconds: input.cpuSystemMicroseconds,
     eventLoopDelayP99Milliseconds: input.eventLoopDelayP99Nanoseconds / 1_000_000,
     uptimeSeconds: input.uptimeSeconds,
-  } as const;
+  } as const
 }
 ```
 
@@ -419,18 +419,18 @@ export function makeServerMetrics(input: z.infer<typeof MakeServerMetricsInput>)
 そこで、`node:process` から `memoryUsage` などを import します。
 
 ````ts
-import { monitorEventLoopDelay } from "node:perf_hooks";
-import { cpuUsage, memoryUsage, uptime } from "node:process";
-import * as z from "zod";
+import { monitorEventLoopDelay } from 'node:perf_hooks'
+import { cpuUsage, memoryUsage, uptime } from 'node:process'
+import * as z from 'zod'
 
-const loopDelay = monitorEventLoopDelay({ resolution: 20 });
+const loopDelay = monitorEventLoopDelay({ resolution: 20 })
 
-loopDelay.enable();
+loopDelay.enable()
 
 export const ReadProcessSampleInput = z
   .object({})
   .readonly()
-  .meta({ description: "プロセスの今の状態を読み取る入力（項目はない）", example: {} });
+  .meta({ description: 'プロセスの今の状態を読み取る入力（項目はない）', example: {} })
 
 /**
  * プロセスの今の状態（メモリ、CPU、イベントループの遅延）を読み取る（第10章）。
@@ -447,9 +447,9 @@ export const ReadProcessSampleInput = z
  * @returns 読み取った値。単位は Node.js の API が返すまま
  */
 export function readProcessSample(input: z.infer<typeof ReadProcessSampleInput>) {
-  void input;
-  const memory = memoryUsage();
-  const cpu = cpuUsage();
+  void input
+  const memory = memoryUsage()
+  const cpu = cpuUsage()
   const sample = {
     residentMemoryBytes: memory.rss,
     heapUsedBytes: memory.heapUsed,
@@ -457,9 +457,9 @@ export function readProcessSample(input: z.infer<typeof ReadProcessSampleInput>)
     cpuSystemMicroseconds: cpu.system,
     eventLoopDelayP99Nanoseconds: loopDelay.percentile(99),
     uptimeSeconds: uptime(),
-  } as const;
-  loopDelay.reset();
-  return sample;
+  } as const
+  loopDelay.reset()
+  return sample
 }
 ````
 
@@ -472,22 +472,22 @@ Cookie の値（ただの文字列）は、まず `z.string().brand<'AuthToken'>
 トークンが無効なら `TokenRejected`、auth API に問い合わせられなければ `AuthUnavailable` です。
 
 ````ts
-import { errAsync, okAsync } from "neverthrow";
-import * as z from "zod";
+import { errAsync, okAsync } from 'neverthrow'
+import * as z from 'zod'
 
-import * as MetricsDomain from "#/domain";
-import { tokenRejected } from "#/errors";
-import * as MetricsService from "#/services";
+import * as MetricsDomain from '#/domain'
+import { tokenRejected } from '#/errors'
+import * as MetricsService from '#/services'
 
 export const ReadServerMetricsInput = z
   .object({
     token: z.string().exactOptional().meta({
-      description: "Cookie で送られたトークン。まだ確かめていない文字列",
-      example: "abc123",
+      description: 'Cookie で送られたトークン。まだ確かめていない文字列',
+      example: 'abc123',
     }),
   })
   .readonly()
-  .meta({ description: "サーバー KPI を読む入力", example: { token: "abc123" } });
+  .meta({ description: 'サーバー KPI を読む入力', example: { token: 'abc123' } })
 
 /**
  * auth API でトークンを確かめてから、プロセスの状態をサーバー KPI にして返す（第10章）。
@@ -516,12 +516,12 @@ export const ReadServerMetricsInput = z
  * @returns サーバー KPI。TokenRejected / AuthUnavailable で失敗する
  */
 export function readServerMetrics(input: z.infer<typeof ReadServerMetricsInput>) {
-  const token = z.string().brand<"AuthToken">().safeParse(input.token);
-  if (!token.success) return errAsync(tokenRejected());
+  const token = z.string().brand<'AuthToken'>().safeParse(input.token)
+  if (!token.success) return errAsync(tokenRejected())
   return MetricsService.requestTokenValidation({ token: token.data }).andThen((status) => {
-    if (!MetricsDomain.isTokenAccepted({ status })) return errAsync(tokenRejected());
-    return okAsync(MetricsDomain.makeServerMetrics(MetricsService.readProcessSample({})));
-  });
+    if (!MetricsDomain.isTokenAccepted({ status })) return errAsync(tokenRejected())
+    return okAsync(MetricsDomain.makeServerMetrics(MetricsService.readProcessSample({})))
+  })
 }
 ````
 
@@ -558,19 +558,19 @@ export function readServerMetrics(input: z.infer<typeof ReadServerMetricsInput>)
 export const getBookingActuatorMetricsRouteHandler: RouteHandler<
   typeof getBookingActuatorMetricsRoute
 > = async (c) => {
-  const token = getCookie(c, "token");
+  const token = getCookie(c, 'token')
   return BookingUseCase.readServerMetrics(token === undefined ? {} : { token }).match(
     (metrics) => c.json(ServerMetricsSchema.parse(metrics), 200),
     (error) => {
       switch (error.type) {
-        case "TokenRejected":
-          return c.json({ errors: ["token is missing or invalid"] }, 403);
-        case "AuthUnavailable":
-          return c.json({ errors: ["auth API is unavailable"] }, 503);
+        case 'TokenRejected':
+          return c.json({ errors: ['token is missing or invalid'] }, 403)
+        case 'AuthUnavailable':
+          return c.json({ errors: ['auth API is unavailable'] }, 503)
       }
     },
-  );
-};
+  )
+}
 ````
 
 トークンなし、ログインして得たトークンつき、auth API が止まっているときの順に呼ぶと、次のように返りました。
@@ -587,13 +587,13 @@ auth API の `http://localhost:3004` への問い合わせは、MSW で同じプ
 domain の関数は、`MakeServerMetricsInput` の `example` を `parse` した値を渡すだけで確かめられます（`src/domain/metrics.test.ts`）。
 
 ```ts
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from 'vitest'
 
-import { MakeServerMetricsInput, makeServerMetrics } from "./metrics.ts";
+import { MakeServerMetricsInput, makeServerMetrics } from './metrics.ts'
 
-describe("makeServerMetrics", () => {
-  test("イベントループの遅延をナノ秒からミリ秒にし、ほかの値はそのまま返す", () => {
-    const input = MakeServerMetricsInput.parse(MakeServerMetricsInput.meta()?.example);
+describe('makeServerMetrics', () => {
+  test('イベントループの遅延をナノ秒からミリ秒にし、ほかの値はそのまま返す', () => {
+    const input = MakeServerMetricsInput.parse(MakeServerMetricsInput.meta()?.example)
     expect(makeServerMetrics(input)).toEqual({
       residentMemoryBytes: 52428800,
       heapUsedBytes: 20971520,
@@ -601,9 +601,9 @@ describe("makeServerMetrics", () => {
       cpuSystemMicroseconds: 310000,
       eventLoopDelayP99Milliseconds: 12.5,
       uptimeSeconds: 3600,
-    });
-  });
-});
+    })
+  })
+})
 ```
 
 テスト中は、次のスクリプト（`scripts/poll-kpi.ts`）で KPI を5秒ごとに CSV へ記録します。
@@ -614,30 +614,30 @@ KPI のルートはトークンがいる（TypeSpec の `@useAuth(TokenAuth)`）
 `src/` の外のスクリプトなので、`process` や `try` / `catch` を使っています。
 
 ```ts
-import { appendFile, writeFile } from "node:fs/promises";
+import { appendFile, writeFile } from 'node:fs/promises'
 
-import { ServerMetricsSchema, TokenSchema } from "#/routes";
+import { ServerMetricsSchema, TokenSchema } from '#/routes'
 
-const [baseUrl = "http://localhost:3000", out = "kpi.csv"] = process.argv.slice(2);
+const [baseUrl = 'http://localhost:3000', out = 'kpi.csv'] = process.argv.slice(2)
 
 const login = await fetch(`${baseUrl}/auth/login`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ username: "admin", password: process.env.ADMIN_PASSWORD ?? "password" }),
-});
-const { token } = TokenSchema.parse(await login.json());
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ username: 'admin', password: process.env.ADMIN_PASSWORD ?? 'password' }),
+})
+const { token } = TokenSchema.parse(await login.json())
 
-await writeFile(out, "time,rssMB,heapUsedMB,cpuUserMs,cpuSystemMs,eventLoopDelayP99Ms\n");
+await writeFile(out, 'time,rssMB,heapUsedMB,cpuUserMs,cpuSystemMs,eventLoopDelayP99Ms\n')
 
-const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
 
 const record = async () => {
-  const time = new Date().toISOString();
+  const time = new Date().toISOString()
   try {
     const response = await fetch(`${baseUrl}/booking/actuator/metrics`, {
       headers: { Cookie: `token=${token}` },
-    });
-    const kpi = ServerMetricsSchema.parse(await response.json());
+    })
+    const kpi = ServerMetricsSchema.parse(await response.json())
     const line = [
       time,
       megabytes(kpi.residentMemoryBytes),
@@ -645,20 +645,20 @@ const record = async () => {
       (kpi.cpuUserMicroseconds / 1000).toFixed(0),
       (kpi.cpuSystemMicroseconds / 1000).toFixed(0),
       kpi.eventLoopDelayP99Milliseconds.toFixed(1),
-    ].join(",");
-    await appendFile(out, `${line}\n`);
+    ].join(',')
+    await appendFile(out, `${line}\n`)
   } catch (error) {
-    await appendFile(out, `${time},error,,,,\n`);
-    console.warn(error);
+    await appendFile(out, `${time},error,,,,\n`)
+    console.warn(error)
   }
-};
+}
 
-const timer = setInterval(() => void record(), 5000);
+const timer = setInterval(() => void record(), 5000)
 
-process.on("SIGINT", () => {
-  clearInterval(timer);
-  process.exit(0);
-});
+process.on('SIGINT', () => {
+  clearInterval(timer)
+  process.exit(0)
+})
 ```
 
 ```sh
@@ -707,32 +707,32 @@ time,rssMB,heapUsedMB,cpuUserMs,cpuSystemMs,eventLoopDelayP99Ms
 `think` 関数は「5000（逸脱2500）」を「2.5秒から7.5秒のランダムな待ち時間」に変換します。
 
 ```ts
-import { sleep } from "k6";
+import { sleep } from 'k6'
 
 export const userFlow = {
-  name: "Admin makes a booking",
-  description: "管理者がレポートビューを開き、予約情報を作る",
+  name: 'Admin makes a booking',
+  description: '管理者がレポートビューを開き、予約情報を作る',
   virtualUsers: 2,
-  rampUp: "1分ごとに管理者1人",
+  rampUp: '1分ごとに管理者1人',
   steps: [
-    { action: "管理者がサイトにログイン", thinkMs: [5000, 2500] },
-    { action: "システムが管理者をログインさせる", request: "POST /auth/login", systemMs: 2000 },
-    { action: "管理者がレポートをクリック", thinkMs: [2000, 1000] },
-    { action: "システムがレポートを表示", request: "GET /booking/report", systemMs: 2000 },
-    { action: "管理者が予約フォームをロード", thinkMs: [2000, 1000] },
-    { action: "システムが部屋の予約状況を返信", request: "GET /booking/summary", systemMs: 2000 },
-    { action: "管理者が予約情報の作成を完了", thinkMs: [10000, 5000] },
+    { action: '管理者がサイトにログイン', thinkMs: [5000, 2500] },
+    { action: 'システムが管理者をログインさせる', request: 'POST /auth/login', systemMs: 2000 },
+    { action: '管理者がレポートをクリック', thinkMs: [2000, 1000] },
+    { action: 'システムがレポートを表示', request: 'GET /booking/report', systemMs: 2000 },
+    { action: '管理者が予約フォームをロード', thinkMs: [2000, 1000] },
+    { action: 'システムが部屋の予約状況を返信', request: 'GET /booking/summary', systemMs: 2000 },
+    { action: '管理者が予約情報の作成を完了', thinkMs: [10000, 5000] },
     {
-      action: "システムが予約を確認",
-      request: "POST /booking/",
+      action: 'システムが予約を確認',
+      request: 'POST /booking/',
       systemMs: 2000,
-      data: "<Bookings>",
+      data: '<Bookings>',
     },
   ],
-} as const;
+} as const
 
 export const think = (expectedMs: number, deviationMs: number) =>
-  sleep((expectedMs - deviationMs + Math.random() * deviationMs * 2) / 1000);
+  sleep((expectedMs - deviationMs + Math.random() * deviationMs * 2) / 1000)
 ```
 
 #### ポイント：ユーザーフロー
@@ -836,131 +836,131 @@ JMeter の各要素を k6 の API に置き換えたスクリプト（`perf/admi
 型だけの import（`import type`）は実行時に消えるので、k6 のスクリプトでも API と同じ生成済みのスキーマから型を導けます。
 
 ```ts
-import { check, group } from "k6";
-import { SharedArray } from "k6/data";
-import exec from "k6/execution";
-import http, { type RefinedResponse, type ResponseType } from "k6/http";
-import { Trend } from "k6/metrics";
-import type { Options } from "k6/options";
-import { textSummary } from "https://jslib.k6.io/k6-summary/0.1.0/index.js";
-import type * as z from "zod";
+import { check, group } from 'k6'
+import { SharedArray } from 'k6/data'
+import exec from 'k6/execution'
+import http, { type RefinedResponse, type ResponseType } from 'k6/http'
+import { Trend } from 'k6/metrics'
+import type { Options } from 'k6/options'
+import { textSummary } from 'https://jslib.k6.io/k6-summary/0.1.0/index.js'
+import type * as z from 'zod'
 
-import type { BookingSchema } from "#/routes";
-import { isProfile, profiles } from "./profiles.ts";
-import { think } from "./user-flow.ts";
+import type { BookingSchema } from '#/routes'
+import { isProfile, profiles } from './profiles.ts'
+import { think } from './user-flow.ts'
 
-type Booking = z.infer<typeof BookingSchema>;
+type Booking = z.infer<typeof BookingSchema>
 
 type BookingRow = Pick<
   Booking,
-  "firstname" | "lastname" | "email" | "phone" | "depositpaid" | "bookingdates"
->;
+  'firstname' | 'lastname' | 'email' | 'phone' | 'depositpaid' | 'bookingdates'
+>
 
-type BookingBody = Omit<Booking, "roomid"> & { readonly roomid: number };
+type BookingBody = Omit<Booking, 'roomid'> & { readonly roomid: number }
 
-const BASE_URL = __ENV.BASE_URL ?? "http://localhost:3000";
+const BASE_URL = __ENV.BASE_URL ?? 'http://localhost:3000'
 
 const headers = {
-  Accept: "application/json",
-  "Accept-Language": "en-GB,en;q=0.5",
-  "Content-Type": "application/json",
-};
+  Accept: 'application/json',
+  'Accept-Language': 'en-GB,en;q=0.5',
+  'Content-Type': 'application/json',
+}
 
-const bookings = new SharedArray<BookingRow>("bookings", () =>
-  open("./bookings.csv")
+const bookings = new SharedArray<BookingRow>('bookings', () =>
+  open('./bookings.csv')
     .trim()
-    .split("\n")
+    .split('\n')
     .map((line) => {
       const [
-        firstname = "",
-        lastname = "",
-        email = "",
-        phone = "",
+        firstname = '',
+        lastname = '',
+        email = '',
+        phone = '',
         depositpaid,
-        checkin = "",
-        checkout = "",
-      ] = line.split(",");
+        checkin = '',
+        checkout = '',
+      ] = line.split(',')
       return {
         firstname,
         lastname,
         email,
         phone,
-        depositpaid: depositpaid === "true",
+        depositpaid: depositpaid === 'true',
         bookingdates: { checkin, checkout },
-      };
+      }
     }),
-);
+)
 
-const serverTotal = new Trend("server_timing_total", true);
+const serverTotal = new Trend('server_timing_total', true)
 
 const recordServerTiming = (res: RefinedResponse<ResponseType>) => {
-  const match = /total;dur=([\d.]+)/.exec(res.headers["Server-Timing"] ?? "");
-  if (match) serverTotal.add(Number(match[1]));
-};
+  const match = /total;dur=([\d.]+)/.exec(res.headers['Server-Timing'] ?? '')
+  if (match) serverTotal.add(Number(match[1]))
+}
 
-const profile = isProfile(__ENV.PROFILE) ? __ENV.PROFILE : "load";
+const profile = isProfile(__ENV.PROFILE) ? __ENV.PROFILE : 'load'
 
 export const options: Options = {
   scenarios: { admin_makes_a_booking: profiles[profile] },
   thresholds: {
-    http_req_failed: ["rate<0.05"],
-    checks: ["rate>0.95"],
-    "http_req_duration{name:POST /booking/}": ["p(90)<2000"],
+    http_req_failed: ['rate<0.05'],
+    checks: ['rate>0.95'],
+    'http_req_duration{name:POST /booking/}': ['p(90)<2000'],
   },
-};
+}
 
 export default function () {
-  group("Log into admin", () => {
-    think(5000, 2500);
-    const validate = http.post(`${BASE_URL}/auth/validate`, "{}", {
+  group('Log into admin', () => {
+    think(5000, 2500)
+    const validate = http.post(`${BASE_URL}/auth/validate`, '{}', {
       headers,
-      tags: { name: "POST /auth/validate" },
+      tags: { name: 'POST /auth/validate' },
       responseCallback: http.expectedStatuses(400),
-    });
-    check(validate, { "validate: 未ログインなら 400": (r) => r.status === 400 });
+    })
+    check(validate, { 'validate: 未ログインなら 400': (r) => r.status === 400 })
 
     const login = http.post(
       `${BASE_URL}/auth/login`,
-      JSON.stringify({ username: "admin", password: __ENV.ADMIN_PASSWORD ?? "password" }),
-      { headers, tags: { name: "POST /auth/login" } },
-    );
-    check(login, { "login: 200": (r) => r.status === 200 });
-  });
+      JSON.stringify({ username: 'admin', password: __ENV.ADMIN_PASSWORD ?? 'password' }),
+      { headers, tags: { name: 'POST /auth/login' } },
+    )
+    check(login, { 'login: 200': (r) => r.status === 200 })
+  })
 
-  group("Admin makes booking", () => {
-    think(2000, 1000);
+  group('Admin makes booking', () => {
+    think(2000, 1000)
     const report = http.get(`${BASE_URL}/booking/report`, {
       headers,
-      tags: { name: "GET /booking/report" },
-    });
-    check(report, { "report: 200": (r) => r.status === 200 });
-    recordServerTiming(report);
+      tags: { name: 'GET /booking/report' },
+    })
+    check(report, { 'report: 200': (r) => r.status === 200 })
+    recordServerTiming(report)
 
-    think(5000, 2500);
+    think(5000, 2500)
     const summary = http.get(`${BASE_URL}/booking/summary?roomid=2`, {
       headers,
-      tags: { name: "GET /booking/summary" },
-    });
-    check(summary, { "summary: 200": (r) => r.status === 200 });
+      tags: { name: 'GET /booking/summary' },
+    })
+    check(summary, { 'summary: 200': (r) => r.status === 200 })
 
-    think(5000, 0);
-    const row = bookings[exec.scenario.iterationInTest % bookings.length];
-    if (row === undefined) return;
-    const body: BookingBody = { roomid: 2, ...row };
+    think(5000, 0)
+    const row = bookings[exec.scenario.iterationInTest % bookings.length]
+    if (row === undefined) return
+    const body: BookingBody = { roomid: 2, ...row }
     const booking = http.post(`${BASE_URL}/booking/`, JSON.stringify(body), {
       headers,
-      tags: { name: "POST /booking/" },
-    });
-    check(booking, { "booking: 201": (r) => r.status === 201 });
-    recordServerTiming(booking);
-  });
+      tags: { name: 'POST /booking/' },
+    })
+    check(booking, { 'booking: 201': (r) => r.status === 201 })
+    recordServerTiming(booking)
+  })
 }
 
 export function handleSummary(data: object) {
   return {
-    stdout: textSummary(data, { indent: " ", enableColors: true }),
-    "summary.json": JSON.stringify(data, null, 2),
-  };
+    stdout: textSummary(data, { indent: ' ', enableColors: true }),
+    'summary.json': JSON.stringify(data, null, 2),
+  }
 }
 ```
 
@@ -968,8 +968,8 @@ export function handleSummary(data: object) {
 jslib の URL から import する `textSummary` には型がないので、`perf/jslib.d.ts` に宣言を置きます。
 
 ```ts
-declare module "https://jslib.k6.io/k6-summary/0.1.0/index.js" {
-  export function textSummary(data: object, options?: object): string;
+declare module 'https://jslib.k6.io/k6-summary/0.1.0/index.js' {
+  export function textSummary(data: object, options?: object): string
 }
 ```
 
@@ -1036,20 +1036,20 @@ Mockaroo と Excel で作っていた CSV と、事前にロードしておく�
 部屋の ID のブランド型も、`BookingSchema.parse(...)` を通すことで付きます。
 
 ```ts
-import { writeFile } from "node:fs/promises";
+import { writeFile } from 'node:fs/promises'
 
-import { BookingSchema } from "#/routes";
+import { BookingSchema } from '#/routes'
 
-const [baseUrl = "http://localhost:3000", rows = "1000", seed = "200"] = process.argv.slice(2);
+const [baseUrl = 'http://localhost:3000', rows = '1000', seed = '200'] = process.argv.slice(2)
 
-const firstnames = ["Silvie", "Ambros", "Hiroko", "Mateo", "Aisha", "Lukas"] as const;
-const lastnames = ["Alyonov", "Eary", "Tanaka", "Garcia", "Okafor", "Novak"] as const;
+const firstnames = ['Silvie', 'Ambros', 'Hiroko', 'Mateo', 'Aisha', 'Lukas'] as const
+const lastnames = ['Alyonov', 'Eary', 'Tanaka', 'Garcia', 'Okafor', 'Novak'] as const
 
-const day = (offset: number) => new Date(Date.UTC(2030, 0, 1 + offset)).toISOString().slice(0, 10);
+const day = (offset: number) => new Date(Date.UTC(2030, 0, 1 + offset)).toISOString().slice(0, 10)
 
 const makeBooking = (i: number) => {
-  const firstname = firstnames[i % firstnames.length] ?? "Silvie";
-  const lastname = lastnames[Math.floor(i / firstnames.length) % lastnames.length] ?? "Alyonov";
+  const firstname = firstnames[i % firstnames.length] ?? 'Silvie'
+  const lastname = lastnames[Math.floor(i / firstnames.length) % lastnames.length] ?? 'Alyonov'
   return BookingSchema.parse({
     roomid: 1,
     firstname,
@@ -1058,11 +1058,11 @@ const makeBooking = (i: number) => {
     phone: String(10_000_000_000 + i),
     depositpaid: i % 2 === 0,
     bookingdates: { checkin: day(i * 2), checkout: day(i * 2 + 1) },
-  });
-};
+  })
+}
 
 const csv = Array.from({ length: Number(rows) }, (_, i) => {
-  const booking = makeBooking(i);
+  const booking = makeBooking(i)
   return [
     booking.firstname,
     booking.lastname,
@@ -1071,19 +1071,19 @@ const csv = Array.from({ length: Number(rows) }, (_, i) => {
     booking.depositpaid,
     booking.bookingdates.checkin,
     booking.bookingdates.checkout,
-  ].join(",");
-}).join("\n");
-await writeFile("bookings.csv", `${csv}\n`);
+  ].join(',')
+}).join('\n')
+await writeFile('bookings.csv', `${csv}\n`)
 
 for (let i = 0; i < Number(seed); i++) {
   const response = await fetch(`${baseUrl}/booking/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(makeBooking(Number(rows) + i)),
-  });
-  if (response.status !== 201) throw new Error(`seed failed: ${response.status}`);
+  })
+  if (response.status !== 201) throw new Error(`seed failed: ${response.status}`)
 }
-console.info(`bookings.csv: ${rows} rows, seeded: ${seed} bookings`);
+console.info(`bookings.csv: ${rows} rows, seeded: ${seed} bookings`)
 ```
 
 ```text
@@ -1139,15 +1139,15 @@ k6 が測るレスポンスタイムには、ネットワークや負荷生成�
 const app = new OpenAPIHono({
   strict: false,
   defaultHook: (result, c) => {
-    if (result.success) return undefined;
+    if (result.success) return undefined
     return c.json(
-      { errors: result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) },
+      { errors: result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) },
       400,
-    );
+    )
   },
-});
+})
 
-app.use(timing({ totalDescription: "booking API total" }));
+app.use(timing({ totalDescription: 'booking API total' }))
 ```
 
 内訳も知りたいときは、ハンドラの中で `wrapTime` を使います。
@@ -1157,30 +1157,30 @@ app.use(timing({ totalDescription: "booking API total" }));
 
 ```ts
 export const deleteBookingIdRouteHandler: RouteHandler<typeof deleteBookingIdRoute> = async (c) => {
-  const data = c.req.valid("param");
-  const token = getCookie(c, "token");
+  const data = c.req.valid('param')
+  const token = getCookie(c, 'token')
   const result = await wrapTime(
     c,
-    "delete",
+    'delete',
     Promise.resolve(
       BookingUseCase.deleteBooking({ id: data.id, ...(token === undefined ? {} : { token }) }),
     ),
-    "token validation by auth API and delete",
-  );
+    'token validation by auth API and delete',
+  )
   return result.match(
     () => c.body(null, 202),
     (error) => {
       switch (error.type) {
-        case "TokenRejected":
-          return c.json({ errors: ["token is missing or invalid"] }, 403);
-        case "BookingNotFound":
-          return c.json({ errors: [`booking ${error.id} not found`] }, 404);
-        case "AuthUnavailable":
-          return c.json({ errors: ["auth API is unavailable"] }, 503);
+        case 'TokenRejected':
+          return c.json({ errors: ['token is missing or invalid'] }, 403)
+        case 'BookingNotFound':
+          return c.json({ errors: [`booking ${error.id} not found`] }, 404)
+        case 'AuthUnavailable':
+          return c.json({ errors: ['auth API is unavailable'] }, 503)
       }
     },
-  );
-};
+  )
+}
 ```
 
 予約を作ってから、トークンを付けた場合と付けない場合で削除すると、レスポンスに次のヘッダーが付きました。
