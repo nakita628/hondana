@@ -1,0 +1,23 @@
+# dependencies
+node_modules
+
+# build output
+dist
+
+# generated types (Astro)
+.astro
+
+# logs
+*.log
+
+# secrets (commit *.example files instead)
+.env
+.env.*
+!.env.example
+*.local
+
+# editors / OS / local tooling
+.DS_Store
+.vscode
+.idea
+.claude/settings.local.json
