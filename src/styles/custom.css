@@ -1,0 +1,16 @@
+/* Same colors as https://nakita628.github.io/tech/ */
+/* :where() adds no specificity, so Starlight's print styles still override these */
+:where(:root) {
+  --sl-color-accent-low: #fcefe6;
+  --sl-color-accent: #e36002;
+  --sl-color-accent-high: #e36002;
+}
+
+:where([data-theme='dark']) {
+  --sl-color-accent-low: #2b1400;
+
+  --sl-color-black: #1e1e20;
+  --sl-color-gray-6: #252529;
+  --sl-color-gray-5: #313136;
+  --sl-color-bg-sidebar: #161618;
+}

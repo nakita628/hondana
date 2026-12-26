@@ -10,6 +10,7 @@ export default defineConfig({
     mermaid(),
     starlight({
       title: 'Hondana',
+      customCss: ['./src/styles/custom.css'],
       locales: {
         root: { label: '日本語', lang: 'ja' },
       },
